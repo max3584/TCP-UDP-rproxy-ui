@@ -92,7 +92,7 @@ jobs:
   chart:
     name: helm chart (lint, template, kubeconform)
     runs-on: ubuntu-latest
-    container: alpine:3.24
+    container: alpine:3.25
     steps:
       - run: apk add --no-cache git curl tar helm jq
       - uses: actions/checkout@v7
