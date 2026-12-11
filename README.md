@@ -408,6 +408,16 @@ UDP のルールでも、TLS タブのモードを「sni」にすると、最初
 - 同じアドレス・ポートで、HTTP/3 を受ける L7 のルール（http3）とは併用できません（フォームで警告します）。
 - QUIC の接続の移動（クライアントのアドレスの変化）は追いかけず、ECH の接続は本当のサーバ名を読めません。
 
+## DTLS の終端の実装（`tls.dtls_engine`）
+
+UDP で「終端」（DTLS）を選ぶと、DTLS タブ（tcp では「TLS / DTLS」）に「DTLS の実装」が出ます（rproxy-api v0.5.0 から。`GET /capabilities` の `features.dtls_engines` を返す rproxy だけ）。
+
+- 「既定」のままなら `tls.dtls_engine` を書かず、rproxy の既定（`features.dtls_engine_default`。v0.5.0 からは `dtls13`：DTLS 1.3 と 1.2、X25519MLKEM768、状態を持たない cookie）で動きます。選択肢の「既定（dtls13）」のように、そのノードの既定を名前で出します。
+- `webrtc`（webrtc-rs の DTLS 1.2。v0.4.x までの動き）か `dtls13` を選んだときだけ書きます。DTLS 1.3 に対応しないクライアントがあって前の動きに戻したいときは `webrtc` を選びます。
+- `features.dtls_engines` を返さない rproxy（v0.4.x）では欄を出さず、項目も書きません（v0.4.x は知らない項目として断るため）。そうした rproxy で値のあるルールを編集すると、値は読み取り専用で残して送ります。
+- グループで rproxy-api の版が混ざっているときは、書かなかったルールの既定が版で違います（v0.4.x のノードは webrtc）。v0.4.x のノードがあるグループで実装を選ぶと、そのノードが断り、保存は取り消されます（フォームのヘルプにも出します）。
+- 詳細画面の TLS の欄に「DTLS の実装」（書いていなければ「既定（rproxy の既定）」）、変更の履歴に前と後の値を出します。
+
 ## ACME で証明書を取る
 
 rproxy-api v0.3.21 から、rproxy が ACME（Let's Encrypt など）で証明書を取り、期限の前に自分で更新できます（`../rproxy-api/docs/ACME.md`）。

@@ -173,6 +173,9 @@ export interface CapabilityFeatures {
   global_api?: boolean;
   // v0.4.23：固定ルールに重ねる分（GET / PUT / DELETE /rules/{key}/overlay、#397）
   static_overlay?: boolean;
+  // v0.5.0：udp の terminate の tls.dtls_engine に書ける実装（["webrtc", "dtls13"]）と、省いたときの実装（"dtls13"）
+  dtls_engines?: string[];
+  dtls_engine_default?: string;
 }
 
 export interface Capabilities {

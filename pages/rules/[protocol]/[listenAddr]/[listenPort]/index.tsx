@@ -372,6 +372,12 @@ export const TlsSection: React.FC<{ rule: ForwardRules }> = ({ rule }) => {
             ]} />
           </div>
           {rule.protocol === 'tcp' && <Fields items={[['ALPN', tls.alpn?.join(', ')]]} />}
+          {rule.protocol === 'udp' && (
+            // DTLS の実装（rproxy-api v0.5.0 の tls.dtls_engine）。書いていなければ rproxy の既定（v0.5.0 からは dtls13、v0.4 は webrtc-rs）
+            <div data-testid="dtls-engine-detail">
+              <Fields items={[['DTLS の実装', tls.dtls_engine ?? '既定（rproxy の既定）']]} />
+            </div>
+          )}
           {tls.options && (
             <Fields items={[
               ['TLS の最小バージョン', tls.options.min_version],

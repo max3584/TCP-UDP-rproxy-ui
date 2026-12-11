@@ -543,7 +543,7 @@ Keycloak の側で設定することは、次のとおりです。
 - **保存の前に、何が変わるかを確かめられます。** rproxy が `features.dry_run` を返すなら、「差分を見る」で、保存したら rproxy で何が変わるかを見られます。
 - **ルールは消さずに止められます。** 一覧や詳細の「一時停止」で止め、「再開」で同じ内容のまま戻せます（[README の「ルールの一時停止」](../README.md#ルールの一時停止)）。
 
-項目ごとの詳しい説明は、README の次の節にあります。[L7](../README.md#l7httpのルール)・[Gateway API 向けの項目](../README.md#gateway-api-向けの-l7tls-の項目)・[応答のキャッシュ](../README.md#応答のキャッシュcache)・[宛先を複数にする](../README.md#宛先を複数にする)・[SNI の passthrough](../README.md#一部のサーバ名だけ終端せずに流すsni-の-passthrough)・[PROXY protocol](../README.md#前段の-proxy-protocol-を受け取る名前ごとに送信元-ip-の渡し方を変える)・[TCP の中継の時間切れ](../README.md#tcp-の中継の時間切れidle_timeouthalf_close_timeout)・[宛先への接続の時間](../README.md#宛先への接続の時間connect_timeout)・[UDP のサーバ名](../README.md#udp-をサーバ名で振り分けるdtlsquic)・[ACME](../README.md#acme-で証明書を取る)・[v0.4 の項目](../README.md#v04-のルールの項目制限帯域geoipラベル)。
+項目ごとの詳しい説明は、README の次の節にあります。[L7](../README.md#l7httpのルール)・[Gateway API 向けの項目](../README.md#gateway-api-向けの-l7tls-の項目)・[応答のキャッシュ](../README.md#応答のキャッシュcache)・[宛先を複数にする](../README.md#宛先を複数にする)・[SNI の passthrough](../README.md#一部のサーバ名だけ終端せずに流すsni-の-passthrough)・[PROXY protocol](../README.md#前段の-proxy-protocol-を受け取る名前ごとに送信元-ip-の渡し方を変える)・[TCP の中継の時間切れ](../README.md#tcp-の中継の時間切れidle_timeouthalf_close_timeout)・[宛先への接続の時間](../README.md#宛先への接続の時間connect_timeout)・[UDP のサーバ名](../README.md#udp-をサーバ名で振り分けるdtlsquic)・[DTLS の終端の実装](../README.md#dtls-の終端の実装tlsdtls_engine)・[ACME](../README.md#acme-で証明書を取る)・[v0.4 の項目](../README.md#v04-のルールの項目制限帯域geoipラベル)。
 
 ### 5.2 固定ルールに重ねる分
 

@@ -408,6 +408,16 @@ UDP rules can also choose the target by the server name in the first packet when
 - It cannot be combined with an L7 rule that accepts HTTP/3 (http3) on the same address and port (the form warns about this).
 - QUIC connection migration (changes of the client's address) is not followed, and for ECH connections the real server name cannot be read.
 
+## The DTLS termination implementation (`tls.dtls_engine`)
+
+When a UDP rule terminates (DTLS), the DTLS tab ("TLS / DTLS" for tcp) shows "DTLS implementation" (from rproxy-api v0.5.0; only for an rproxy whose `GET /capabilities` returns `features.dtls_engines`).
+
+- Left at "Default", `tls.dtls_engine` is not written and rproxy's default applies (`features.dtls_engine_default`; from v0.5.0 `dtls13`: DTLS 1.3 and 1.2, X25519MLKEM768, stateless cookies). The choice names the node's default, as in "Default (dtls13)".
+- The field is written only when `webrtc` (the webrtc-rs DTLS 1.2, the behaviour up to v0.4.x) or `dtls13` is picked. Pick `webrtc` to go back to the earlier behaviour when some clients do not handle DTLS 1.3.
+- On an rproxy that does not return `features.dtls_engines` (v0.4.x) the field is not shown and never written (v0.4.x refuses it as an unknown item). Editing a rule that has a value on such an rproxy keeps the value read-only and sends it as is.
+- In a group whose nodes run different rproxy-api versions, the default for rules that do not write the field differs by version (webrtc on v0.4.x nodes). Picking an implementation in a group with a v0.4.x node makes that node refuse it, and the save is rolled back (the form's help says so too).
+- The rule details show "DTLS implementation" in the TLS section ("Default (rproxy's default)" when not written), and the change history shows the old and new values.
+
 ## Obtaining certificates with ACME
 
 From rproxy-api v0.3.21, rproxy can obtain certificates with ACME (Let's Encrypt and others) and renew them itself before they expire (`../rproxy-api/docs/en/ACME.md`).

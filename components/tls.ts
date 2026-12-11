@@ -29,6 +29,8 @@ import {
   routeRelaysAtL4,
   routeTakesUpstream,
   MAX_EXTRA_LISTEN_ADDRS,
+  DTLS_ENGINES,
+  DtlsEngine,
 } from './lib';
 import { checkAllowFrom, parseCidr } from './cidr';
 import { V04_KEYS, normalizeV04, v04Fields } from './v04';
@@ -148,7 +150,7 @@ export const CERT_NAME_PATTERN = /^[a-z0-9]([a-z0-9._-]{0,61}[a-z0-9])?$/;
 export function normalizeTls(input: unknown): TlsSpec {
   if (input === undefined || input === null) return { ...DEFAULT_TLS };
   if (!isObject(input)) throw invalid('TLS の設定の形式が不正です。');
-  checkKeys(input, ['mode', 'routes', 'certificates', 'client_auth', 'alpn', 'upstream', 'unmatched', 'options'], 'tls');
+  checkKeys(input, ['mode', 'routes', 'certificates', 'client_auth', 'alpn', 'upstream', 'unmatched', 'options', 'dtls_engine'], 'tls');
 
   const mode = input.mode ?? 'passthrough';
   if (!TLS_MODES.includes(mode as TlsMode)) throw invalid('TLS のモードは passthrough / sni / terminate から選んでください。');
@@ -295,6 +297,15 @@ export function normalizeTls(input: unknown): TlsSpec {
     if (Object.keys(options).length > 0) tls.options = options;
   }
 
+  // DTLS の終端の実装（rproxy-api v0.5.0）。書いたときだけ残す（省略は rproxy の既定。webrtc を書いたものと省略は違う）
+  const dtlsEngine = optionalString(input.dtls_engine, 'DTLS の実装（dtls_engine）');
+  if (dtlsEngine !== undefined) {
+    if (!DTLS_ENGINES.includes(dtlsEngine as DtlsEngine)) {
+      throw new TlsError(`DTLS の実装（dtls_engine）は ${DTLS_ENGINES.join(' / ')} から選んでください: ${dtlsEngine}`, 'tls_config');
+    }
+    tls.dtls_engine = dtlsEngine as DtlsEngine;
+  }
+
   return tls;
 }
 
@@ -369,6 +380,10 @@ export function checkTls(protocol: Protocol, tls: TlsSpec, starttls: StartTls | 
     throw new TlsError('TLS のオプションは終端（terminate）でのみ使えます。', 'tls_config');
   }
   checkTlsOptions(protocol, tls.options);
+  // DTLS の実装は udp の terminate だけ（rproxy の validate と同じ。tls_config）
+  if (tls.dtls_engine !== undefined && (protocol !== 'udp' || tls.mode !== 'terminate')) {
+    throw new TlsError('DTLS の実装（dtls_engine）は、UDP の終端（terminate。DTLS）のルールでだけ指定できます。', 'tls_config');
+  }
   // ACME の証明書は tcp の terminate だけ（rproxy も udp は tls_config で断る）
   if (protocol === 'udp' && certificates.some((c) => c.acme !== undefined)) {
     throw new TlsError('ACME の証明書は TCP のルールでだけ使えます（DTLS では証明書のファイルを指定してください）。', 'tls_config');
