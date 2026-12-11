@@ -2158,4 +2158,12 @@ export const en: Record<string, string> = {
   "この重ねる分を作った利用者が分からないので、送り直せません（管理者が直すか外してください）。": "The user who created this overlay is unknown, so it cannot be resent (an administrator should change or remove it).",
   "{0} の名前解決が {1}ms で終わりません": "Resolving {0} did not finish within {1}ms",
   "rproxy の答えを受け取れませんでした（{0}）。変更は UI の DB に保存したので、ずれの画面から（act / stb のノードでは自動の送り直しで）送り直されます。": "No answer from rproxy ({0}). The change is saved in the UI database and will be resent from the drift screen (or by the automatic resend on act / stb nodes).",
+  "DTLS の実装:": "DTLS implementation:",
+  "DTLS の実装": "DTLS implementation",
+  "既定（rproxy の既定）": "Default (rproxy's default)",
+  "dtls13 は DTLS 1.3 と 1.2（X25519MLKEM768、状態を持たない cookie）、webrtc は webrtc-rs の DTLS 1.2（rproxy-api v0.4 までの動き）です。既定のままなら書かず、rproxy の既定に従います。": "dtls13 is DTLS 1.3 and 1.2 (X25519MLKEM768, stateless cookies); webrtc is the webrtc-rs DTLS 1.2 (the behaviour up to rproxy-api v0.4). Left at the default, nothing is written and rproxy's default applies.",
+  "DTLS の実装（{0}）は、この rproxy が選べると言わない（features.dtls_engines がない）ため、このフォームでは編集できません（そのまま保たれます）。": "The DTLS implementation ({0}) cannot be edited in this form because this rproxy does not offer the choice (no features.dtls_engines); it is kept as is.",
+  "DTLS の実装（dtls_engine）": "The DTLS implementation (dtls_engine)",
+  "DTLS の実装（dtls_engine）は {0} から選んでください: {1}": "Choose the DTLS implementation (dtls_engine) from {0}: {1}",
+  "DTLS の実装（dtls_engine）は、UDP の終端（terminate。DTLS）のルールでだけ指定できます。": "The DTLS implementation (dtls_engine) can be set only on UDP rules that terminate (DTLS).",
 };

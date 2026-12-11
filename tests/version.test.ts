@@ -47,6 +47,10 @@ describe('versionStatus', () => {
     expect(versionStatus(MIN_RPROXY_VERSION, true)).toBe('ok');
     expect(versionStatus('0.3.18', true)).toBe('ok');
     expect(versionStatus('0.3.99', true)).toBe('ok');
+    // rproxy-api v0.4.x のノードも v0.5.x のノード（tls.dtls_engine の既定が dtls13 になった版）も ok
+    expect(versionStatus('0.4.25', true)).toBe('ok');
+    expect(versionStatus('0.5.0', true)).toBe('ok');
+    expect(versionStatus('v0.5.3', true)).toBe('ok');
   });
 
   it('older than the minimum', () => {
@@ -61,8 +65,8 @@ describe('versionStatus', () => {
   });
 
   it('a newer minor or major than the UI knows', () => {
-    expect(KNOWN_RPROXY_MINOR).toBe('0.4');
-    expect(versionStatus('0.5.0', true)).toBe('newer');
+    expect(KNOWN_RPROXY_MINOR).toBe('0.5');
+    expect(versionStatus('0.6.0', true)).toBe('newer');
     expect(versionStatus('1.0.0', true)).toBe('newer');
   });
 

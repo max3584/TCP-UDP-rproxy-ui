@@ -103,7 +103,14 @@ export function ruleChanges(prevRule: ForwardRule | null, nextRule: ForwardRule 
   if (prev.protocol === 'udp' || next.protocol === 'udp') scalar('UDP のアイドルタイムアウト（秒）', prev.udpIdleSecs, next.udpIdleSecs);
   if (!same(prev.tls, next.tls)) {
     if (prev.tls.mode !== next.tls.mode) change('TLS のモード', prev.tls.mode, next.tls.mode);
-    else note('TLS の設定を変更');
+    else {
+      // DTLS の実装（rproxy-api v0.5.0 の tls.dtls_engine。省略は rproxy の既定）は別の文にする
+      const engine = (v: string | undefined) => v ?? translate('既定');
+      if (prev.tls.dtls_engine !== next.tls.dtls_engine) change('DTLS の実装', engine(prev.tls.dtls_engine), engine(next.tls.dtls_engine));
+      const { dtls_engine: _a, ...prevRest } = prev.tls;
+      const { dtls_engine: _b, ...nextRest } = next.tls;
+      if (!same(prevRest, nextRest)) note('TLS の設定を変更');
+    }
   }
   scalar('STARTTLS', prev.starttls, next.starttls);
   if (prev.starttls !== null && next.starttls !== null) scalar('STARTTLS を必須にする', prev.starttlsRequired, next.starttlsRequired);

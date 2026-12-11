@@ -128,7 +128,14 @@ export interface TlsSpec {
   unmatched?: TlsUnmatched;
   // 空なら省く（terminate でのみ使える）
   options?: TlsOptions;
+  // udp の terminate（DTLS の終端）の実装（rproxy-api v0.5.0、features.dtls_engines）。省けば rproxy の既定
+  // （features.dtls_engine_default。v0.5.0 からは dtls13）。選んだときだけ付ける（v0.4 の rproxy は知らない項目として断る）
+  dtls_engine?: DtlsEngine;
 }
+
+// DTLS の終端の実装（rproxy-api の tls.dtls_engine）。webrtc は webrtc-rs の DTLS 1.2、dtls13 は DTLS 1.3 と 1.2
+export type DtlsEngine = 'webrtc' | 'dtls13';
+export const DTLS_ENGINES: DtlsEngine[] = ['webrtc', 'dtls13'];
 
 // L7 の設定（ルールの http。v0.3）。UI は中身を解釈せず、保存して rproxy に渡すだけ（検証は rproxy がする）
 export type HttpSpec = Record<string, unknown>;
