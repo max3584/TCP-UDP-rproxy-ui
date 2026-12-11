@@ -1636,6 +1636,9 @@ const RuleForm: React.FC<RuleFormProps> = ({ onSubmit, onCancel, initialData, su
                 <p id="rule-dtls-engine-help" className={helpClass}>
                   dtls13 は DTLS 1.3 と 1.2（X25519MLKEM768、状態を持たない cookie）、webrtc は webrtc-rs の DTLS 1.2（rproxy-api v0.4 までの動き）です。既定のままなら書かず、rproxy の既定に従います。
                 </p>
+                <p className={helpClass} data-testid="dtls-engine-group-note">
+                  グループで rproxy-api の版が混ざっているときは、書かなかったルールの既定が版で違います（v0.4.x のノードは webrtc）。v0.4.x のノードがあるグループで実装を選ぶと、そのノードが断り、保存は取り消されます。
+                </p>
               </div>
             )}
             {dtlsEngineShown && dtlsEngineInfo === null && tls.dtls_engine !== undefined && (

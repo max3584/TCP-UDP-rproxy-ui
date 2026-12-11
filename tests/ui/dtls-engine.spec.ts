@@ -92,6 +92,8 @@ test.describe('DTLS implementation (tls.dtls_engine)', () => {
     const select = page.locator('#rule-dtls-engine');
     await expect(select).toHaveValue('');
     await expect(select.locator('option')).toHaveText(['既定（dtls13）', 'webrtc', 'dtls13']);
+    // 版の混ざったグループの注意
+    await expect(page.getByTestId('dtls-engine-group-note')).toContainText('v0.4.x のノードは webrtc');
     // tcp にすると出ない（タブの名前は udp では「DTLS」、tcp では「TLS / DTLS」）
     await page.getByRole('tab', { name: '基本' }).click();
     await page.locator('#rule-protocol').selectOption('tcp');

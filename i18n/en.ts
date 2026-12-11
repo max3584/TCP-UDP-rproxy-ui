@@ -2166,4 +2166,5 @@ export const en: Record<string, string> = {
   "DTLS の実装（dtls_engine）": "The DTLS implementation (dtls_engine)",
   "DTLS の実装（dtls_engine）は {0} から選んでください: {1}": "Choose the DTLS implementation (dtls_engine) from {0}: {1}",
   "DTLS の実装（dtls_engine）は、UDP の終端（terminate。DTLS）のルールでだけ指定できます。": "The DTLS implementation (dtls_engine) can be set only on UDP rules that terminate (DTLS).",
+  "グループで rproxy-api の版が混ざっているときは、書かなかったルールの既定が版で違います（v0.4.x のノードは webrtc）。v0.4.x のノードがあるグループで実装を選ぶと、そのノードが断り、保存は取り消されます。": "In a group whose nodes run different rproxy-api versions, the default for rules that do not write the field differs by version (webrtc on v0.4.x nodes). Picking an implementation in a group with a v0.4.x node makes that node refuse it, and the save is rolled back.",
 };
