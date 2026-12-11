@@ -410,7 +410,7 @@ UDP rules can also choose the target by the server name in the first packet when
 
 ## The DTLS termination implementation (`tls.dtls_engine`)
 
-When a UDP rule terminates (DTLS), the TLS / DTLS tab shows "DTLS implementation" (from rproxy-api v0.5.0; only for an rproxy whose `GET /capabilities` returns `features.dtls_engines`).
+When a UDP rule terminates (DTLS), the DTLS tab ("TLS / DTLS" for tcp) shows "DTLS implementation" (from rproxy-api v0.5.0; only for an rproxy whose `GET /capabilities` returns `features.dtls_engines`).
 
 - Left at "Default", `tls.dtls_engine` is not written and rproxy's default applies (`features.dtls_engine_default`; from v0.5.0 `dtls13`: DTLS 1.3 and 1.2, X25519MLKEM768, stateless cookies). The choice names the node's default, as in "Default (dtls13)".
 - The field is written only when `webrtc` (the webrtc-rs DTLS 1.2, the behaviour up to v0.4.x) or `dtls13` is picked. Pick `webrtc` to go back to the earlier behaviour when some clients do not handle DTLS 1.3.

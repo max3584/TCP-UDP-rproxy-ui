@@ -410,7 +410,7 @@ UDP のルールでも、TLS タブのモードを「sni」にすると、最初
 
 ## DTLS の終端の実装（`tls.dtls_engine`）
 
-UDP で「終端」（DTLS）を選ぶと、TLS / DTLS タブに「DTLS の実装」が出ます（rproxy-api v0.5.0 から。`GET /capabilities` の `features.dtls_engines` を返す rproxy だけ）。
+UDP で「終端」（DTLS）を選ぶと、DTLS タブ（tcp では「TLS / DTLS」）に「DTLS の実装」が出ます（rproxy-api v0.5.0 から。`GET /capabilities` の `features.dtls_engines` を返す rproxy だけ）。
 
 - 「既定」のままなら `tls.dtls_engine` を書かず、rproxy の既定（`features.dtls_engine_default`。v0.5.0 からは `dtls13`：DTLS 1.3 と 1.2、X25519MLKEM768、状態を持たない cookie）で動きます。選択肢の「既定（dtls13）」のように、そのノードの既定を名前で出します。
 - `webrtc`（webrtc-rs の DTLS 1.2。v0.4.x までの動き）か `dtls13` を選んだときだけ書きます。DTLS 1.3 に対応しないクライアントがあって前の動きに戻したいときは `webrtc` を選びます。

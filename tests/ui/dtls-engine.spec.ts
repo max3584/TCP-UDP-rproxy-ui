@@ -11,6 +11,7 @@ import { SAME_ORIGIN } from './global-setup';
 
 const RULE_PORT = 19581;
 const BACKEND_PORT = 19582;
+// udp のルールの TLS のタブの名前は「DTLS」（tcp では「TLS / DTLS」）
 
 async function capabilities(page: Page): Promise<Record<string, any>> {
   const res = await page.request.get('/api/forward/capabilities');
@@ -53,7 +54,7 @@ async function udpTerminateForm(page: Page): Promise<void> {
   await page.locator('#rule-src-port').fill(String(RULE_PORT));
   await page.locator('#rule-dist-addr').fill('127.0.0.1');
   await page.locator('#rule-dist-port').fill(String(BACKEND_PORT));
-  await page.getByRole('tab', { name: 'TLS / DTLS' }).click();
+  await page.getByRole('tab', { name: 'DTLS', exact: true }).click();
   await page.locator('#rule-tls-mode').selectOption('terminate');
 }
 
@@ -91,7 +92,7 @@ test.describe('DTLS implementation (tls.dtls_engine)', () => {
     const select = page.locator('#rule-dtls-engine');
     await expect(select).toHaveValue('');
     await expect(select.locator('option')).toHaveText(['既定（dtls13）', 'webrtc', 'dtls13']);
-    // tcp にすると出ない
+    // tcp にすると出ない（タブの名前は udp では「DTLS」、tcp では「TLS / DTLS」）
     await page.getByRole('tab', { name: '基本' }).click();
     await page.locator('#rule-protocol').selectOption('tcp');
     await page.getByRole('tab', { name: 'TLS / DTLS' }).click();
@@ -118,7 +119,7 @@ test.describe('DTLS implementation (tls.dtls_engine)', () => {
 
       // 変更の画面でそのまま保存しても残る
       await page.getByRole('link', { name: '編集' }).click();
-      await page.getByRole('tab', { name: 'TLS / DTLS' }).click();
+      await page.getByRole('tab', { name: 'DTLS', exact: true }).click();
       await expect(page.locator('#rule-dtls-engine')).toHaveValue('webrtc');
       await page.getByRole('button', { name: '変更を保存' }).click();
       await expect(page).toHaveURL(new RegExp(`/rules/udp/127\\.0\\.0\\.1/${RULE_PORT}$`));
@@ -126,7 +127,7 @@ test.describe('DTLS implementation (tls.dtls_engine)', () => {
 
       // 既定に戻すと書かない（rproxy の既定に従う）
       await page.getByRole('link', { name: '編集' }).click();
-      await page.getByRole('tab', { name: 'TLS / DTLS' }).click();
+      await page.getByRole('tab', { name: 'DTLS', exact: true }).click();
       await page.locator('#rule-dtls-engine').selectOption('');
       await page.getByRole('button', { name: '変更を保存' }).click();
       await expect(page).toHaveURL(new RegExp(`/rules/udp/127\\.0\\.0\\.1/${RULE_PORT}$`));
