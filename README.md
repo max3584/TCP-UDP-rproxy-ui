@@ -413,21 +413,31 @@ UDP のルールでも、TLS タブのモードを「sni」にすると、最初
 UDP で「終端」（DTLS）を選ぶと、DTLS タブ（tcp では「TLS / DTLS」）に「DTLS の実装」が出ます（rproxy-api v0.5.0 から。`GET /capabilities` の `features.dtls_engines` を返す rproxy だけ）。
 
 - 「既定」のままなら `tls.dtls_engine` を書かず、rproxy の既定（`features.dtls_engine_default`。v0.5.0 からは `dtls13`：DTLS 1.3 と 1.2、X25519MLKEM768、状態を持たない cookie）で動きます。選択肢の「既定（dtls13）」のように、そのノードの既定を名前で出します。
-- `webrtc`（webrtc-rs の DTLS 1.2。v0.4.x までの動き）か `dtls13` を選んだときだけ書きます。DTLS 1.3 に対応しないクライアントがあって前の動きに戻したいときは `webrtc` を選びます。
+- ノードが挙げる実装を選んだときだけ書きます。v0.5.0〜v0.5.2 のノードは `webrtc`（webrtc-rs の DTLS 1.2。v0.4.x までの動き）と `dtls13` を挙げます。rproxy-api v0.5.3 は webrtc-rs を外したので、挙げるのは `dtls13` だけです（下の「非推奨の値」）。
 - `features.dtls_engines` を返さない rproxy（v0.4.x）では欄を出さず、項目も書きません（v0.4.x は知らない項目として断るため）。そうした rproxy で値のあるルールを編集すると、値は読み取り専用で残して送ります。
 - グループで rproxy-api の版が混ざっているときは、書かなかったルールの既定が版で違います（v0.4.x のノードは webrtc）。v0.4.x のノードがあるグループで実装を選ぶと、そのノードが断り、保存は取り消されます（フォームのヘルプにも出します）。
 - 詳細画面の TLS の欄に「DTLS の実装」（書いていなければ「既定（rproxy の既定）」）、変更の履歴に前と後の値を出します。
-- 選択肢はノードの `features.dtls_engines` が挙げるものだけです（UI は実装の名前を決めておかないので、ノードが `webrtc` を挙げなくなれば出しません。編集中のルールに書いてある値は消さずに残します）。
+- 選択肢はノードの `features.dtls_engines` が挙げるものだけです（UI は実装の名前を決めておかないので、ノードが `webrtc` を挙げなくなれば出しません。編集中のルールに書いてある値は消さずに残します）。説明の文も、ノードが挙げる実装の分だけ出します。
+
+### 非推奨の値（`features.dtls_engines_deprecated`、rproxy-api v0.5.3）
+
+rproxy-api v0.5.3 は webrtc-rs の DTLS を外し、`features.dtls_engines`・`dtls_upstream_engines` を `["dtls13"]`、転送先の既定（`dtls_upstream_engine_default`）を `dtls13` にしました。`webrtc` は「読めるが非推奨」の値として `features.dtls_engines_deprecated` に入り、`webrtc` と書いたルールはそのまま読めて dtls13 で動きます（rproxy が `rule.deprecated` の警告を出します）。
+
+- 非推奨の値は新しい選択肢に出しません。`webrtc` と書いてあるルールを編集するときだけ、選択肢に「webrtc（非推奨）」として残し（ほかを選んだ後でも戻せます）、そのまま保存すれば値も残ります。
+- 選んでいる値が非推奨なら、欄の下に「webrtc は非推奨（dtls13 で動きます）。…」と出します（終端の「DTLS の実装」と「転送先への DTLS の実装」の両方）。既定か `dtls13` を選ぶと警告が出なくなります。
+- 詳細画面でも、ルールを置くノードが非推奨と言う値には「非推奨（dtls13 で動きます）」の印を付けます。
+- UI の確かめ（保存・インポート）は、今の値（`dtls13`）と非推奨の値（`webrtc`）の両方を通します。
+- グループに v0.5.2 以前のノードがあれば、`webrtc` と書いたルールはそのノードでは webrtc-rs で動きます。
 
 ## 転送先への DTLS の実装（`tls.upstream.dtls_engine`）
 
 UDP の「終端」で「転送先へ DTLS で再暗号化する」を選ぶと、その下に「転送先への DTLS の実装」が出ます（rproxy-api v0.5.2 から。`GET /capabilities` の `features.dtls_upstream_engines` を返す rproxy だけ）。rproxy が転送先への DTLS のクライアントになるときの実装で、上の終端の実装（`tls.dtls_engine`）とは別の項目です（どう組み合わせてもかまいません）。
 
-- 「既定」のままなら `tls.upstream.dtls_engine` を書かず、rproxy の既定（`features.dtls_upstream_engine_default`。v0.5.2 では `webrtc`）で動きます。選択肢の「既定（webrtc）」のように、そのノードの既定を名前で出します。
-- 選択肢はノードの `features.dtls_upstream_engines` が挙げるものだけです（`dtls13` は DTLS 1.3 と 1.2 を両方出し、転送先が 1.3 を話せば 1.3。`webrtc` は webrtc-rs の DTLS 1.2）。選んだときだけ書きます。
+- 「既定」のままなら `tls.upstream.dtls_engine` を書かず、rproxy の既定（`features.dtls_upstream_engine_default`。v0.5.2 では `webrtc`、v0.5.3 からは `dtls13`）で動きます。選択肢の「既定（dtls13）」のように、そのノードの既定を名前で出します。
+- 選択肢はノードの `features.dtls_upstream_engines` が挙げるものだけです（`dtls13` は DTLS 1.3 と 1.2 を両方出し、転送先が 1.3 を話せば 1.3。v0.5.2 のノードが挙げる `webrtc` は webrtc-rs の DTLS 1.2。v0.5.3 からは非推奨で、上の「非推奨の値」と同じ扱い）。選んだときだけ書きます。
 - `features.dtls_upstream_engines` を返さない rproxy（v0.5.1 以前）では欄を出さず、項目も書きません（知らない項目として断るため）。そうした rproxy で値のあるルールを編集すると、値は読み取り専用で残して送ります。
 - 書けるのは UDP の終端で再暗号化するルールだけです（TCP のルール・サーバ名ごとの転送先・再暗号化しないルールでは、rproxy と同じく `tls_config` で断ります）。再暗号化をやめると項目も送りません。
-- グループで rproxy-api の版が混ざっているときは、書かなかったルールの既定がノードの版で違うことがあります。v0.5.1 以前のノードがあるグループで実装を選ぶと、そのノードが断り、保存は取り消されます（フォームのヘルプにも出します）。
+- グループで rproxy-api の版が混ざっているときは、書かなかったルールの既定がノードの版で違うことがあります（v0.5.2 は `webrtc`、v0.5.3 からは `dtls13`）。v0.5.1 以前のノードがあるグループで実装を選ぶと、そのノードが断り、保存は取り消されます（フォームのヘルプにも出します）。
 - 詳細画面の「転送先への DTLS」に「転送先への DTLS の実装」（書いていなければ「既定（rproxy の既定）」）、変更の履歴に前と後の値を出します。
 
 ## ACME で証明書を取る

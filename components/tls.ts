@@ -297,7 +297,8 @@ export function normalizeTls(input: unknown): TlsSpec {
     if (Object.keys(options).length > 0) tls.options = options;
   }
 
-  // DTLS の終端の実装（rproxy-api v0.5.0）。書いたときだけ残す（省略は rproxy の既定。webrtc を書いたものと省略は違う）
+  // DTLS の終端の実装（rproxy-api v0.5.0）。書いたときだけ残す（省略は rproxy の既定。webrtc を書いたものと省略は違う）。
+  // 非推奨の値（webrtc。rproxy-api v0.5.3）も通す（rproxy も読むので、書いた今のルールを読み・保存できるように）
   const dtlsEngine = optionalString(input.dtls_engine, 'DTLS の実装（dtls_engine）');
   if (dtlsEngine !== undefined) {
     if (!DTLS_ENGINES.includes(dtlsEngine as DtlsEngine)) {
@@ -328,7 +329,8 @@ export function normalizeUpstream(value: unknown, where: string): TlsUpstream {
   if (chain !== undefined) upstream.chain_file = chain;
   const key = optionalString(u.key_file, '転送先へのクライアント証明書の秘密鍵');
   if (key !== undefined) upstream.key_file = key;
-  // 転送先への DTLS の実装（rproxy-api v0.5.2）。書いたときだけ残す（省略は rproxy の既定。どのルールで書けるかは checkTls）
+  // 転送先への DTLS の実装（rproxy-api v0.5.2）。書いたときだけ残す（省略は rproxy の既定。どのルールで書けるかは checkTls）。
+  // 非推奨の値（webrtc。rproxy-api v0.5.3）も通す
   const engine = optionalString(u.dtls_engine, '転送先への DTLS の実装（upstream.dtls_engine）');
   if (engine !== undefined) {
     if (!DTLS_ENGINES.includes(engine as DtlsEngine)) {

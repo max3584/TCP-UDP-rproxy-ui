@@ -14,6 +14,12 @@ const RULE_PORT = 19583;
 const BACKEND_PORT = 19584;
 // udp のルールの TLS のタブの名前は「DTLS」（tcp では「TLS / DTLS」）
 
+// rproxy-api v0.5.3 の features（DTLS の部分）
+const V053 = {
+  dtls_engines: ['dtls13'], dtls_engine_default: 'dtls13', dtls_upstream_engines: ['dtls13'], dtls_upstream_engine_default: 'dtls13',
+  dtls_engines_deprecated: ['webrtc'],
+};
+
 async function capabilities(page: Page): Promise<Record<string, any>> {
   const res = await page.request.get('/api/forward/capabilities');
   if (!res.ok()) return {};
@@ -107,15 +113,18 @@ test.describe('DTLS implementation towards the backend (tls.upstream.dtls_engine
     await expect(select).toHaveValue('');
     await expect(select.locator('option')).toHaveText(['既定（webrtc）', 'webrtc', 'dtls13']);
     await expect(page.getByTestId('dtls-upstream-engine-group-note')).toContainText('v0.5.1 以前のノード');
+    await expect(page.locator('#rule-upstream-dtls-engine-help')).toContainText('webrtc は webrtc-rs の DTLS 1.2 です。');
+    await select.selectOption('webrtc');
+    await expect(page.getByTestId('dtls-upstream-engine-deprecated')).toHaveCount(0);
 
-    // webrtc をやめた rproxy：node が挙げるものだけ（終端の実装の選択も同じ）
-    await withFeatures(page, {
-      dtls_upstream_engines: ['dtls13'], dtls_upstream_engine_default: 'dtls13', dtls_engines: ['dtls13'], dtls_engine_default: 'dtls13',
-    });
+    // v0.5.3 の rproxy（webrtc を外し、非推奨の値に）：node が挙げるものだけ（終端の実装の選択も同じ）。webrtc-rs の説明は出さない
+    await withFeatures(page, V053);
     await udpTerminateForm(page);
     await reencrypt(page);
     await expect(page.locator('#rule-upstream-dtls-engine option')).toHaveText(['既定（dtls13）', 'dtls13']);
     await expect(page.locator('#rule-dtls-engine option')).toHaveText(['既定（dtls13）', 'dtls13']);
+    await expect(page.locator('#rule-upstream-dtls-engine-help')).not.toContainText('webrtc-rs');
+    await expect(page.locator('#rule-upstream-dtls-engine-help')).toContainText('webrtc は非推奨の値で、新しくは選べません');
   });
 
   test('a picked engine is written, kept on edit, and left out again at the default', async ({ page }) => {
@@ -155,6 +164,48 @@ test.describe('DTLS implementation towards the backend (tls.upstream.dtls_engine
       const stored = await storedRule(page);
       expect(stored.tls.upstream.tls).toBe(true);
       expect('dtls_engine' in stored.tls.upstream).toBe(false);
+    } finally {
+      await deleteRule(page);
+    }
+  });
+
+  test('v0.5.3: a stored webrtc towards the backend stays selectable as deprecated, is noted, and is kept on save', async ({ page }) => {
+    const caps = await capabilities(page);
+    const engines: unknown = caps.features?.dtls_upstream_engines;
+    const deprecated: unknown = caps.features?.dtls_engines_deprecated;
+    // 本物の rproxy に webrtc を書いたルールを作れるか（v0.5.2 は選べる値、v0.5.3 からは非推奨の値として読む）
+    const takesWebrtc = (Array.isArray(engines) && engines.includes('webrtc')) || (Array.isArray(deprecated) && deprecated.includes('webrtc'));
+    test.skip(caps.dtls !== true || !takesWebrtc, 'rproxy-api does not take tls.upstream.dtls_engine webrtc');
+    const pki = selfSigned(dir);
+    test.skip(!pki, 'openssl is not available');
+    await deleteRule(page);
+    try {
+      const res = await page.request.post('/api/forward/add', {
+        headers: SAME_ORIGIN,
+        data: {
+          protocol: 'udp', srcAddr: '127.0.0.1', srcPort: RULE_PORT, distAddr: '127.0.0.1', distPort: BACKEND_PORT, sourceIp: 'proxy',
+          tls: {
+            mode: 'terminate', certificates: [{ cert_file: pki!.cert, key_file: pki!.key }],
+            upstream: { tls: true, server_name: 'back.test', dtls_engine: 'webrtc' },
+          },
+        },
+      });
+      expect(res.ok(), await res.text()).toBe(true);
+
+      await withFeatures(page, V053);
+      await page.goto(`/rules/udp/127.0.0.1/${RULE_PORT}`);
+      await expect(page.getByTestId('dtls-upstream-engine-detail')).toContainText('webrtc');
+      await expect(page.getByTestId('dtls-upstream-engine-deprecated-detail')).toHaveText('非推奨（dtls13 で動きます）');
+
+      await page.getByRole('link', { name: '編集' }).click();
+      await page.getByRole('tab', { name: 'DTLS', exact: true }).click();
+      const select = page.locator('#rule-upstream-dtls-engine');
+      await expect(select).toHaveValue('webrtc');
+      await expect(select.locator('option')).toHaveText(['既定（dtls13）', 'dtls13', 'webrtc（非推奨）']);
+      await expect(page.getByTestId('dtls-upstream-engine-deprecated')).toContainText('webrtc は非推奨（dtls13 で動きます）');
+      await page.getByRole('button', { name: '変更を保存' }).click();
+      await expect(page).toHaveURL(new RegExp(`/rules/udp/127\\.0\\.0\\.1/${RULE_PORT}$`));
+      expect((await storedRule(page)).tls.upstream.dtls_engine).toBe('webrtc');
     } finally {
       await deleteRule(page);
     }

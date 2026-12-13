@@ -26,11 +26,11 @@ const udpTerminate = (tls: Partial<TlsSpec> = {}): ForwardRule => ({
 describe('dtlsEngineCaps', () => {
   it('reads features.dtls_engines and features.dtls_engine_default (rproxy-api v0.5.0)', () => {
     expect(dtlsEngineCaps({ dtls_engines: ['webrtc', 'dtls13'], dtls_engine_default: 'dtls13' }))
-      .toEqual({ engines: ['webrtc', 'dtls13'], defaultEngine: 'dtls13' });
+      .toEqual({ engines: ['webrtc', 'dtls13'], defaultEngine: 'dtls13', deprecated: [] });
   });
 
   it('without dtls_engine_default the default is not named', () => {
-    expect(dtlsEngineCaps({ dtls_engines: ['webrtc', 'dtls13'] })).toEqual({ engines: ['webrtc', 'dtls13'], defaultEngine: null });
+    expect(dtlsEngineCaps({ dtls_engines: ['webrtc', 'dtls13'] })).toEqual({ engines: ['webrtc', 'dtls13'], defaultEngine: null, deprecated: [] });
   });
 
   it('a v0.4 rproxy (no dtls_engines) or no features gives null: the field is not offered', () => {
@@ -51,10 +51,10 @@ describe('dtlsEngineApplies / dtlsEngineChoices', () => {
   });
 
   it('offers the default first, then what rproxy names, and keeps a value rproxy does not name', () => {
-    const caps = { engines: ['webrtc', 'dtls13'], defaultEngine: 'dtls13' };
+    const caps = { engines: ['webrtc', 'dtls13'], defaultEngine: 'dtls13', deprecated: [] };
     expect(dtlsEngineChoices(caps, '')).toEqual(['', 'webrtc', 'dtls13']);
     expect(dtlsEngineChoices(caps, 'webrtc')).toEqual(['', 'webrtc', 'dtls13']);
-    expect(dtlsEngineChoices({ engines: ['dtls13'], defaultEngine: null }, 'webrtc')).toEqual(['', 'dtls13', 'webrtc']);
+    expect(dtlsEngineChoices({ engines: ['dtls13'], defaultEngine: null, deprecated: [] }, 'webrtc')).toEqual(['', 'dtls13', 'webrtc']);
   });
 });
 

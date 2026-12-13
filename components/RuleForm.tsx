@@ -47,7 +47,7 @@ import { EMPTY_ROW, HealthCheckRow, TargetRow, buildBalancing, firstRow, rowToTa
 import { Balancing, NO_BALANCING } from './tls';
 import { hostPort, http3PortConflicts, multiNode, targetChoices } from './dashboard';
 import { useNodes } from './ui';
-import { joinList } from '@/i18n/core';
+import { joinList, joinSentences } from '@/i18n/core';
 import { compareVersions, parseVersion } from './version';
 import LimitsEditor from './LimitsEditor';
 import PlanView, { PlanResponse } from './PlanView';
@@ -56,7 +56,8 @@ import type { V04Key } from './v04';
 import { buildConnectTimeout, buildProxyProtocol, buildRelayTimeouts, buildV04, toProxyProtocolForm, toRelayTimeoutForm, toV04Form } from './v04form';
 import type { ProxyProtocolForm, RelayTimeoutForm } from './v04form';
 import {
-  dtlsEngineApplies, dtlsEngineCaps, dtlsEngineChoices, dtlsEngineValue, dtlsUpstreamEngineApplies, dtlsUpstreamEngineCaps, dtlsUpstreamEngineValue,
+  dtlsEngineApplies, dtlsEngineCaps, dtlsEngineChoices, dtlsEngineDeprecatedNote, dtlsEngineHelp, dtlsEngineOptionLabel, dtlsEngineValue,
+  dtlsUpstreamEngineApplies, dtlsUpstreamEngineCaps, dtlsUpstreamEngineHelp, dtlsUpstreamEngineValue,
 } from './dtlsengine';
 import type { DtlsEngineCaps } from './dtlsengine';
 
@@ -1644,15 +1645,14 @@ const RuleForm: React.FC<RuleFormProps> = ({ onSubmit, onCancel, initialData, su
                 <label htmlFor="rule-dtls-engine" className={labelClass}>DTLS の実装:</label>
                 <select id="rule-dtls-engine" className={inputClass} value={dtlsEngine} onChange={(e) => setDtlsEngine(e.target.value)}
                   aria-describedby="rule-dtls-engine-help">
-                  {dtlsEngineChoices(dtlsEngineInfo, dtlsEngine).map((e) => (
-                    <option key={e} value={e}>
-                      {e === '' ? (dtlsEngineInfo.defaultEngine !== null ? `既定（${dtlsEngineInfo.defaultEngine}）` : '既定（rproxy の既定）') : e}
-                    </option>
+                  {dtlsEngineChoices(dtlsEngineInfo, dtlsEngine, tls.dtls_engine).map((e) => (
+                    <option key={e} value={e}>{dtlsEngineOptionLabel(dtlsEngineInfo, e)}</option>
                   ))}
                 </select>
-                <p id="rule-dtls-engine-help" className={helpClass}>
-                  dtls13 は DTLS 1.3 と 1.2（X25519MLKEM768、状態を持たない cookie）、webrtc は webrtc-rs の DTLS 1.2（rproxy-api v0.4 までの動き）です。既定のままなら書かず、rproxy の既定に従います。
-                </p>
+                {dtlsEngineDeprecatedNote(dtlsEngineInfo, dtlsEngine) !== null && (
+                  <p className="mt-1 text-xs text-yellow-800" data-testid="dtls-engine-deprecated">{dtlsEngineDeprecatedNote(dtlsEngineInfo, dtlsEngine)}</p>
+                )}
+                <p id="rule-dtls-engine-help" className={helpClass}>{joinSentences(dtlsEngineHelp(dtlsEngineInfo))}</p>
                 <p className={helpClass} data-testid="dtls-engine-group-note">
                   グループで rproxy-api の版が混ざっているときは、書かなかったルールの既定が版で違います（v0.4.x のノードは webrtc）。v0.4.x のノードがあるグループで実装を選ぶと、そのノードが断り、保存は取り消されます。
                 </p>
@@ -1762,17 +1762,16 @@ const RuleForm: React.FC<RuleFormProps> = ({ onSubmit, onCancel, initialData, su
                   <label htmlFor="rule-upstream-dtls-engine" className="block text-xs font-medium text-gray-800">転送先への DTLS の実装</label>
                   <select id="rule-upstream-dtls-engine" className={inputClass} value={dtlsUpstreamEngine} onChange={(e) => setDtlsUpstreamEngine(e.target.value)}
                     aria-describedby="rule-upstream-dtls-engine-help">
-                    {dtlsEngineChoices(dtlsUpstreamEngineInfo, dtlsUpstreamEngine).map((e) => (
-                      <option key={e} value={e}>
-                        {e === '' ? (dtlsUpstreamEngineInfo.defaultEngine !== null ? `既定（${dtlsUpstreamEngineInfo.defaultEngine}）` : '既定（rproxy の既定）') : e}
-                      </option>
+                    {dtlsEngineChoices(dtlsUpstreamEngineInfo, dtlsUpstreamEngine, tls.upstream?.dtls_engine).map((e) => (
+                      <option key={e} value={e}>{dtlsEngineOptionLabel(dtlsUpstreamEngineInfo, e)}</option>
                     ))}
                   </select>
-                  <p id="rule-upstream-dtls-engine-help" className={helpClass}>
-                    rproxy が転送先への DTLS のクライアントになるときの実装です。dtls13 は DTLS 1.3 と 1.2 を両方出し（転送先が 1.3 を話せば 1.3）、webrtc は webrtc-rs の DTLS 1.2 です。上の「DTLS の実装」（終端の実装）とは別の項目です。既定のままなら書かず、rproxy の既定に従います。
-                  </p>
+                  {dtlsEngineDeprecatedNote(dtlsUpstreamEngineInfo, dtlsUpstreamEngine) !== null && (
+                    <p className="mt-1 text-xs text-yellow-800" data-testid="dtls-upstream-engine-deprecated">{dtlsEngineDeprecatedNote(dtlsUpstreamEngineInfo, dtlsUpstreamEngine)}</p>
+                  )}
+                  <p id="rule-upstream-dtls-engine-help" className={helpClass}>{joinSentences(dtlsUpstreamEngineHelp(dtlsUpstreamEngineInfo))}</p>
                   <p className={helpClass} data-testid="dtls-upstream-engine-group-note">
-                    グループで rproxy-api の版が混ざっているときは、書かなかったルールの既定がノードの版で違うことがあります。v0.5.1 以前のノードはこの項目を知らないので、そのノードがあるグループで実装を選ぶと、そのノードが断り、保存は取り消されます。
+                    グループで rproxy-api の版が混ざっているときは、書かなかったルールの既定がノードの版で違うことがあります（v0.5.2 は webrtc、v0.5.3 からは dtls13）。v0.5.1 以前のノードはこの項目を知らないので、そのノードがあるグループで実装を選ぶと、そのノードが断り、保存は取り消されます。
                   </p>
                 </div>
               )}

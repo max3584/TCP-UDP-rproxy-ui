@@ -29,7 +29,7 @@ const udpReencrypt = (upstream: Partial<TlsUpstream> = {}, tls: Partial<TlsSpec>
 describe('dtlsUpstreamEngineCaps', () => {
   it('reads features.dtls_upstream_engines and features.dtls_upstream_engine_default (rproxy-api v0.5.2)', () => {
     expect(dtlsUpstreamEngineCaps({ dtls_upstream_engines: ['webrtc', 'dtls13'], dtls_upstream_engine_default: 'webrtc' }))
-      .toEqual({ engines: ['webrtc', 'dtls13'], defaultEngine: 'webrtc' });
+      .toEqual({ engines: ['webrtc', 'dtls13'], defaultEngine: 'webrtc', deprecated: [] });
   });
 
   it('a v0.5.0 / v0.5.1 rproxy (only the termination engines) gives null: the field is not offered', () => {
