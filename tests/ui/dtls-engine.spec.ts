@@ -81,18 +81,22 @@ test.describe('DTLS implementation (tls.dtls_engine)', () => {
       const features = { ...(body.features ?? {}) };
       delete features.dtls_engines;
       delete features.dtls_engine_default;
+      // v0.5.3 からの値。CI の rproxy-api（master）が v0.5.3 以上だと本物の応答に入っているので消す
+      delete features.dtls_engines_deprecated;
       await route.fulfill({ response: res, json: { ...body, features: features } });
     });
     await udpTerminateForm(page);
     await expect(page.locator('#rule-tls-mode')).toHaveValue('terminate');
     await expect(page.locator('#rule-dtls-engine')).toHaveCount(0);
 
-    // v0.5.0 の rproxy：既定（dtls13）を名前で出す
+    // v0.5.0 の rproxy：既定（dtls13）を名前で出す（webrtc はまだ非推奨でない：dtls_engines_deprecated は v0.5.3 から）
     await page.unroute('**/api/forward/capabilities*');
     await page.route('**/api/forward/capabilities*', async (route) => {
       const res = await route.fetch();
       const body = await res.json() as Record<string, any>;
-      await route.fulfill({ response: res, json: { ...body, features: { ...(body.features ?? {}), dtls_engines: ['webrtc', 'dtls13'], dtls_engine_default: 'dtls13' } } });
+      const features = { ...(body.features ?? {}), dtls_engines: ['webrtc', 'dtls13'], dtls_engine_default: 'dtls13' };
+      delete features.dtls_engines_deprecated;
+      await route.fulfill({ response: res, json: { ...body, features: features } });
     });
     await udpTerminateForm(page);
     const select = page.locator('#rule-dtls-engine');
