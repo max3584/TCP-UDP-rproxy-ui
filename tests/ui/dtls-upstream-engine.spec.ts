@@ -96,15 +96,16 @@ test.describe('DTLS implementation towards the backend (tls.upstream.dtls_engine
   test('hidden when rproxy does not list features.dtls_upstream_engines, choices and default come from the node', async ({ page }) => {
     const caps = await capabilities(page);
     test.skip(caps.dtls !== true, 'rproxy-api does not terminate DTLS');
-    // v0.5.1 以前の rproxy：dtls_upstream_engines を返さない
-    await withFeatures(page, { dtls_upstream_engines: undefined, dtls_upstream_engine_default: undefined });
+    // v0.5.1 以前の rproxy：dtls_upstream_engines を返さない（v0.5.3 からの dtls_engines_deprecated も返さない。CI の rproxy-api（master）が
+    // v0.5.3 以上だと本物の応答に入っているので消す）
+    await withFeatures(page, { dtls_upstream_engines: undefined, dtls_upstream_engine_default: undefined, dtls_engines_deprecated: undefined });
     await udpTerminateForm(page);
     await reencrypt(page);
     await expect(page.locator('#rule-upstream-name')).toHaveValue('back.test');
     await expect(page.locator('#rule-upstream-dtls-engine')).toHaveCount(0);
 
     // v0.5.2 の rproxy：既定（webrtc）を名前で出す
-    await withFeatures(page, { dtls_upstream_engines: ['webrtc', 'dtls13'], dtls_upstream_engine_default: 'webrtc' });
+    await withFeatures(page, { dtls_upstream_engines: ['webrtc', 'dtls13'], dtls_upstream_engine_default: 'webrtc', dtls_engines_deprecated: undefined });
     await udpTerminateForm(page);
     // 再暗号化しなければ出ない
     await expect(page.locator('#rule-upstream-dtls-engine')).toHaveCount(0);
