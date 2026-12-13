@@ -215,8 +215,11 @@ test.describe('DTLS implementation (tls.dtls_engine)', () => {
       await select.selectOption('webrtc');
       await page.getByRole('button', { name: '変更を保存' }).click();
       await expect(page).toHaveURL(new RegExp(`/rules/udp/127\\.0\\.0\\.1/${RULE_PORT}$`));
+      // 詳細画面が capabilities を聞き終えるまで待つ（差し替えの途中で終わらないように）
+      await expect(page.getByTestId('dtls-engine-deprecated-detail')).toHaveText('非推奨（dtls13 で動きます）');
       expect((await storedRule(page)).tls.dtls_engine).toBe('webrtc');
     } finally {
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
       await deleteRule(page);
     }
   });
