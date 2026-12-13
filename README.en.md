@@ -413,21 +413,31 @@ UDP rules can also choose the target by the server name in the first packet when
 When a UDP rule terminates (DTLS), the DTLS tab ("TLS / DTLS" for tcp) shows "DTLS implementation" (from rproxy-api v0.5.0; only for an rproxy whose `GET /capabilities` returns `features.dtls_engines`).
 
 - Left at "Default", `tls.dtls_engine` is not written and rproxy's default applies (`features.dtls_engine_default`; from v0.5.0 `dtls13`: DTLS 1.3 and 1.2, X25519MLKEM768, stateless cookies). The choice names the node's default, as in "Default (dtls13)".
-- The field is written only when `webrtc` (the webrtc-rs DTLS 1.2, the behaviour up to v0.4.x) or `dtls13` is picked. Pick `webrtc` to go back to the earlier behaviour when some clients do not handle DTLS 1.3.
+- The field is written only when an implementation the node lists is picked. Nodes on v0.5.0 to v0.5.2 list `webrtc` (the webrtc-rs DTLS 1.2, the behaviour up to v0.4.x) and `dtls13`. rproxy-api v0.5.3 removed webrtc-rs and lists only `dtls13` (see "Deprecated values" below).
 - On an rproxy that does not return `features.dtls_engines` (v0.4.x) the field is not shown and never written (v0.4.x refuses it as an unknown item). Editing a rule that has a value on such an rproxy keeps the value read-only and sends it as is.
 - In a group whose nodes run different rproxy-api versions, the default for rules that do not write the field differs by version (webrtc on v0.4.x nodes). Picking an implementation in a group with a v0.4.x node makes that node refuse it, and the save is rolled back (the form's help says so too).
 - The rule details show "DTLS implementation" in the TLS section ("Default (rproxy's default)" when not written), and the change history shows the old and new values.
-- The choices are only those the node lists in `features.dtls_engines` (the UI does not hard-code implementation names, so once a node stops listing `webrtc` it is not offered; a value already written in the rule being edited is kept).
+- The choices are only those the node lists in `features.dtls_engines` (the UI does not hard-code implementation names, so once a node stops listing `webrtc` it is not offered; a value already written in the rule being edited is kept). The help text likewise describes only the implementations the node lists.
+
+### Deprecated values (`features.dtls_engines_deprecated`, rproxy-api v0.5.3)
+
+rproxy-api v0.5.3 removed the webrtc-rs DTLS: `features.dtls_engines` and `dtls_upstream_engines` are `["dtls13"]`, and the default towards the backend (`dtls_upstream_engine_default`) is `dtls13`. `webrtc` moved to `features.dtls_engines_deprecated` as a value that still loads but is deprecated: rules with `webrtc` load as they are and run dtls13 (rproxy logs a `rule.deprecated` warning).
+
+- Deprecated values are never offered as new choices. Only when editing a rule that has `webrtc` is it kept among the choices as "webrtc (deprecated)" (you can go back to it after picking another), and saving as is keeps the value.
+- When the selected value is deprecated, a note "webrtc is deprecated (runs dtls13). ..." appears below the field (for both "DTLS implementation" of the termination and "DTLS implementation towards the backend"). Picking the default or `dtls13` stops the warning.
+- The rule details mark a value that the rule's node calls deprecated with "Deprecated (runs dtls13)".
+- The UI's checks (saving, import) take both the current value (`dtls13`) and the deprecated one (`webrtc`).
+- If a group has a node on v0.5.2 or earlier, a rule with `webrtc` runs webrtc-rs on that node.
 
 ## The DTLS implementation towards the backend (`tls.upstream.dtls_engine`)
 
 When a UDP rule terminates and "Re-encrypt to the backend with DTLS" is ticked, "DTLS implementation towards the backend" appears below it (from rproxy-api v0.5.2; only for an rproxy whose `GET /capabilities` returns `features.dtls_upstream_engines`). It is the implementation rproxy uses as the DTLS client towards the backend, a separate setting from the termination implementation above (`tls.dtls_engine`); any combination works.
 
-- Left at "Default", `tls.upstream.dtls_engine` is not written and rproxy's default applies (`features.dtls_upstream_engine_default`; `webrtc` in v0.5.2). The choice names the node's default, as in "Default (webrtc)".
-- The choices are only those the node lists in `features.dtls_upstream_engines` (`dtls13` offers DTLS 1.3 and 1.2, 1.3 when the backend speaks it; `webrtc` is the webrtc-rs DTLS 1.2). The field is written only when one is picked.
+- Left at "Default", `tls.upstream.dtls_engine` is not written and rproxy's default applies (`features.dtls_upstream_engine_default`; `webrtc` in v0.5.2, `dtls13` from v0.5.3). The choice names the node's default, as in "Default (dtls13)".
+- The choices are only those the node lists in `features.dtls_upstream_engines` (`dtls13` offers DTLS 1.3 and 1.2, 1.3 when the backend speaks it; `webrtc`, listed by v0.5.2 nodes, is the webrtc-rs DTLS 1.2, deprecated from v0.5.3 and handled as in "Deprecated values" above). The field is written only when one is picked.
 - On an rproxy that does not return `features.dtls_upstream_engines` (v0.5.1 or earlier) the field is not shown and never written (it refuses it as an unknown item). Editing a rule that has a value on such an rproxy keeps the value read-only and sends it as is.
 - Only UDP rules that terminate and re-encrypt can write it (TCP rules, per-server-name targets and rules that do not re-encrypt are refused with `tls_config`, as rproxy does). Turning re-encryption off stops sending the field.
-- In a group whose nodes run different rproxy-api versions, the default for rules that do not write the field may differ by node version. Picking an implementation in a group with a node on v0.5.1 or earlier makes that node refuse it, and the save is rolled back (the form's help says so too).
+- In a group whose nodes run different rproxy-api versions, the default for rules that do not write the field may differ by node version (`webrtc` on v0.5.2, `dtls13` from v0.5.3). Picking an implementation in a group with a node on v0.5.1 or earlier makes that node refuse it, and the save is rolled back (the form's help says so too).
 - The rule details show "DTLS implementation towards the backend" in the section on DTLS to the backend ("Default (rproxy's default)" when not written), and the change history shows the old and new values.
 
 ## Obtaining certificates with ACME

@@ -539,6 +539,7 @@ Which tabs to use for each kind of rule:
 Things to keep in mind when using the form:
 
 - **The fields shown depend on the connected rproxy.** The UI looks at `features` of rproxy-api's `GET /capabilities` and shows only the fields that rproxy says it supports. If a newer field is missing on an older rproxy but the rule has a value for it, the value is kept read-only and sent as is, so saving does not drop it.
+- **The node also decides the DTLS implementations on offer.** From rproxy-api v0.5.3 only `dtls13` can be picked. Rules that already have `webrtc` still load and save as they are, and the form and the rule details show "Deprecated (runs dtls13)" ([README, "Deprecated values"](../../README.en.md#deprecated-values-featuresdtls_engines_deprecated-rproxy-api-v053)).
 - **Client IP handling and the port range cannot be changed after the rule is created.** To change them, create the rule again.
 - **You can see what changes before saving.** If rproxy returns `features.dry_run`, "Show the difference" shows what saving would change on rproxy.
 - **Rules can be stopped without deleting them.** "Pause" in the list or details stops a rule, and "Resume" brings it back with the same contents ([README, "Pausing a rule"](../../README.en.md#pausing-a-rule)).

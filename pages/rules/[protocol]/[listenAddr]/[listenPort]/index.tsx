@@ -1,5 +1,5 @@
 // ルールの詳細（/rules/{protocol}/{listen_addr（URL エンコード）}/{listen_port}）
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useSession } from 'next-auth/react';
@@ -45,6 +45,8 @@ import { DRIFT_LABELS } from '@/components/drift';
 import type { NodeLiveState } from '@/components/lib';
 import { OWNED_RULE_MESSAGE, READONLY_NODE_MESSAGE, STATIC_RULE_NOTE, ruleErrorText } from '@/components/messages';
 import AcmeStatus from '@/components/AcmeStatus';
+import { dtlsEngineCaps, dtlsEngineDeprecatedLabel, dtlsUpstreamEngineCaps } from '@/components/dtlsengine';
+import type { DtlsEngineCaps } from '@/components/dtlsengine';
 import { acmeStatusFor } from '@/components/acme';
 import HttpSummary from '@/components/HttpSummary';
 import { servicesWithOwnTls, upstreamHasSettings } from '@/components/UpstreamFields';
@@ -238,8 +240,45 @@ const HttpStatsSection: React.FC<{ http: HttpStats }> = ({ http }) => {
 };
 
 // tests/httpupstream.test.ts も描画して確かめる
+// 書いてある DTLS の実装（tls.dtls_engine・tls.upstream.dtls_engine）が、ルールを置くノードの言う非推奨の値か
+// （rproxy-api v0.5.3 の features.dtls_engines_deprecated。webrtc は読めて既定の dtls13 で動く）。書いていなければ聞かない。
+// 分からない（返さない rproxy・聞けない）ときは何も出さない
+function useDtlsEngineCaps(rule: ForwardRules): { engine: DtlsEngineCaps | null; upstream: DtlsEngineCaps | null } {
+  const written = rule.protocol === 'udp' && (rule.tls.dtls_engine !== undefined || rule.tls.upstream?.dtls_engine !== undefined);
+  const query = rule.target !== undefined ? `?target=${encodeURIComponent(rule.target)}` : '';
+  const [caps, setCaps] = useState<{ engine: DtlsEngineCaps | null; upstream: DtlsEngineCaps | null }>({ engine: null, upstream: null });
+  useEffect(() => {
+    if (!written) return;
+    const getCapabilities = async () => {
+      try {
+        const res = await fetch(`/api/forward/capabilities${query}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        setCaps({ engine: dtlsEngineCaps(data?.features), upstream: dtlsUpstreamEngineCaps(data?.features) });
+      } catch {
+        // 分からなければ印を出さない
+      }
+    };
+    void getCapabilities();
+  }, [written, query]);
+  return caps;
+}
+
+// DTLS の実装の値（書いていなければ既定）。非推奨の値には印を付ける
+const DtlsEngineText: React.FC<{ value: string | undefined; caps: DtlsEngineCaps | null; testId: string }> = ({ value, caps, testId }) => {
+  if (value === undefined) return <>既定（rproxy の既定）</>;
+  const label = caps !== null ? dtlsEngineDeprecatedLabel(caps, value) : null;
+  return (
+    <>
+      {value}
+      {label !== null && <span className="badge ml-2 bg-yellow-100 text-yellow-900" data-testid={testId}>{label}</span>}
+    </>
+  );
+};
+
 export const TlsSection: React.FC<{ rule: ForwardRules }> = ({ rule }) => {
   const tls = rule.tls;
+  const dtlsCaps = useDtlsEngineCaps(rule);
   const count = rule.srcPortEnd === null ? 1 : rule.srcPortEnd - rule.srcPort + 1;
   return (
     <Section id="section-tls" title={rule.protocol === 'udp' ? 'DTLS' : 'TLS'}>
@@ -373,9 +412,10 @@ export const TlsSection: React.FC<{ rule: ForwardRules }> = ({ rule }) => {
           </div>
           {rule.protocol === 'tcp' && <Fields items={[['ALPN', tls.alpn?.join(', ')]]} />}
           {rule.protocol === 'udp' && (
-            // DTLS の実装（rproxy-api v0.5.0 の tls.dtls_engine）。書いていなければ rproxy の既定（v0.5.0 からは dtls13、v0.4 は webrtc-rs）
+            // DTLS の実装（rproxy-api v0.5.0 の tls.dtls_engine）。書いていなければノードの rproxy の既定（features.dtls_engine_default。
+            // v0.5.0 からは dtls13、v0.4 は webrtc-rs）。非推奨の値（v0.5.3 からの webrtc）には「非推奨（dtls13 で動きます）」を付ける
             <div data-testid="dtls-engine-detail">
-              <Fields items={[['DTLS の実装', tls.dtls_engine ?? '既定（rproxy の既定）']]} />
+              <Fields items={[['DTLS の実装', <DtlsEngineText key="e" value={tls.dtls_engine} caps={dtlsCaps.engine} testId="dtls-engine-deprecated-detail" />]]} />
             </div>
           )}
           {tls.options && (
@@ -424,9 +464,10 @@ export const TlsSection: React.FC<{ rule: ForwardRules }> = ({ rule }) => {
               <p className="text-sm text-gray-700">再暗号化しない（転送先へは平文）</p>
             )}
             {rule.protocol === 'udp' && tls.upstream?.tls && (
-              // 転送先への DTLS の実装（rproxy-api v0.5.2 の tls.upstream.dtls_engine）。書いていなければ rproxy の既定
+              // 転送先への DTLS の実装（rproxy-api v0.5.2 の tls.upstream.dtls_engine）。書いていなければノードの rproxy の既定
+              // （features.dtls_upstream_engine_default。v0.5.2 は webrtc、v0.5.3 からは dtls13）。非推奨の値には印を付ける
               <div data-testid="dtls-upstream-engine-detail">
-                <Fields items={[['転送先への DTLS の実装', tls.upstream.dtls_engine ?? '既定（rproxy の既定）']]} />
+                <Fields items={[['転送先への DTLS の実装', <DtlsEngineText key="u" value={tls.upstream.dtls_engine} caps={dtlsCaps.upstream} testId="dtls-upstream-engine-deprecated-detail" />]]} />
               </div>
             )}
           </div>

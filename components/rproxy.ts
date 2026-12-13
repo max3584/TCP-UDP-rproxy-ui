@@ -173,12 +173,17 @@ export interface CapabilityFeatures {
   global_api?: boolean;
   // v0.4.23：固定ルールに重ねる分（GET / PUT / DELETE /rules/{key}/overlay、#397）
   static_overlay?: boolean;
-  // v0.5.0：udp の terminate の tls.dtls_engine に書ける実装（["webrtc", "dtls13"]）と、省いたときの実装（"dtls13"）
+  // v0.5.0：udp の terminate の tls.dtls_engine で選べる実装（v0.5.0〜v0.5.2 は ["webrtc", "dtls13"]、v0.5.3 から ["dtls13"]）と、
+  // 省いたときの実装（"dtls13"）
   dtls_engines?: string[];
   dtls_engine_default?: string;
-  // v0.5.2：udp の terminate の tls.upstream.dtls_engine（転送先への DTLS の実装）に書ける実装と、省いたときの実装
+  // v0.5.2：udp の terminate の tls.upstream.dtls_engine（転送先への DTLS の実装）で選べる実装（v0.5.2 は ["webrtc", "dtls13"]、
+  // v0.5.3 から ["dtls13"]）と、省いたときの実装（v0.5.2 は "webrtc"、v0.5.3 から "dtls13"）
   dtls_upstream_engines?: string[];
   dtls_upstream_engine_default?: string;
+  // v0.5.3：tls.dtls_engine と tls.upstream.dtls_engine の、読めるが非推奨の値（["webrtc"]。書いたルールは既定の実装で動き、
+  // rproxy が rule.deprecated の警告を出す）。選べる値には入らない
+  dtls_engines_deprecated?: string[];
 }
 
 export interface Capabilities {

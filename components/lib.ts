@@ -115,7 +115,8 @@ export interface TlsUpstream {
   chain_file?: string;
   key_file?: string;
   // 転送先への DTLS の実装（rproxy-api v0.5.2、features.dtls_upstream_engines）。udp の terminate で tls: true のルールの
-  // tls.upstream だけ（tls.routes[].upstream は tcp なので書けない）。省けば rproxy の既定（features.dtls_upstream_engine_default）。
+  // tls.upstream だけ（tls.routes[].upstream は tcp なので書けない）。省けば rproxy の既定（features.dtls_upstream_engine_default。
+  // v0.5.2 は webrtc、v0.5.3 からは dtls13）。webrtc は v0.5.3 から非推奨（読めて dtls13 で動く）。
   // 選んだときだけ付ける（v0.5.1 以前の rproxy は知らない項目として断る）
   dtls_engine?: DtlsEngine;
 }
@@ -133,13 +134,23 @@ export interface TlsSpec {
   // 空なら省く（terminate でのみ使える）
   options?: TlsOptions;
   // udp の terminate（DTLS の終端）の実装（rproxy-api v0.5.0、features.dtls_engines）。省けば rproxy の既定
-  // （features.dtls_engine_default。v0.5.0 からは dtls13）。選んだときだけ付ける（v0.4 の rproxy は知らない項目として断る）
+  // （features.dtls_engine_default。v0.5.0 からは dtls13）。選んだときだけ付ける（v0.4 の rproxy は知らない項目として断る）。
+  // webrtc は v0.5.3 から非推奨（読めて dtls13 で動く）
   dtls_engine?: DtlsEngine;
 }
 
-// DTLS の終端の実装（rproxy-api の tls.dtls_engine）。webrtc は webrtc-rs の DTLS 1.2、dtls13 は DTLS 1.3 と 1.2
-export type DtlsEngine = 'webrtc' | 'dtls13';
-export const DTLS_ENGINES: DtlsEngine[] = ['webrtc', 'dtls13'];
+// DTLS の実装（rproxy-api の tls.dtls_engine と tls.upstream.dtls_engine）として rproxy-api が読む値のすべて。
+// dtls13 は DTLS 1.3 と 1.2。webrtc は v0.5.0〜v0.5.2 では webrtc-rs の DTLS 1.2 で、v0.5.3 からは非推奨の値
+// （features.dtls_engines_deprecated。書いたルールは読めて、既定の dtls13 で動く）。
+// 確かめ（normalizeTls・normalizeUpstream）は、今の値と非推奨の値の両方を通す（webrtc と書いた今のルールを読み・保存し続けられるように）。
+// 選択肢はここではなく node の features から決める（components/dtlsengine.ts。非推奨の値は新しく選ばせない）
+export type DtlsEngine = 'dtls13' | 'webrtc';
+// 選べる値（rproxy-api v0.5.3 の features.dtls_engines・dtls_upstream_engines）
+export const DTLS_ENGINES_CURRENT: DtlsEngine[] = ['dtls13'];
+// 読めるが非推奨の値（rproxy-api v0.5.3 の features.dtls_engines_deprecated。v0.5.2 までは選べる値）
+export const DTLS_ENGINES_DEPRECATED: DtlsEngine[] = ['webrtc'];
+// 確かめで通す値（今の値と非推奨の値）
+export const DTLS_ENGINES: DtlsEngine[] = [...DTLS_ENGINES_CURRENT, ...DTLS_ENGINES_DEPRECATED];
 
 // L7 の設定（ルールの http。v0.3）。UI は中身を解釈せず、保存して rproxy に渡すだけ（検証は rproxy がする）
 export type HttpSpec = Record<string, unknown>;
