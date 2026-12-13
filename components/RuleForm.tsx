@@ -55,7 +55,9 @@ import { CONNECT_TIMEOUT_HELP, RELAY_TIMEOUT_DEFAULTS, RELAY_TIMEOUT_HELP, V04_F
 import type { V04Key } from './v04';
 import { buildConnectTimeout, buildProxyProtocol, buildRelayTimeouts, buildV04, toProxyProtocolForm, toRelayTimeoutForm, toV04Form } from './v04form';
 import type { ProxyProtocolForm, RelayTimeoutForm } from './v04form';
-import { dtlsEngineApplies, dtlsEngineCaps, dtlsEngineChoices, dtlsEngineValue } from './dtlsengine';
+import {
+  dtlsEngineApplies, dtlsEngineCaps, dtlsEngineChoices, dtlsEngineValue, dtlsUpstreamEngineApplies, dtlsUpstreamEngineCaps, dtlsUpstreamEngineValue,
+} from './dtlsengine';
 import type { DtlsEngineCaps } from './dtlsengine';
 
 // ルールの入力フォーム（追加 /rules/new と変更 /rules/.../edit の画面で使う）。
@@ -288,6 +290,8 @@ interface Caps {
     connectTimeout: boolean;
     // udp の terminate の DTLS の実装（features.dtls_engines・dtls_engine_default、rproxy-api v0.5.0）。返さない rproxy では null
     dtlsEngine: DtlsEngineCaps | null;
+    // udp の terminate の転送先への DTLS の実装（features.dtls_upstream_engines・dtls_upstream_engine_default、rproxy-api v0.5.2）。返さない rproxy では null
+    dtlsUpstreamEngine: DtlsEngineCaps | null;
     // グループのときの置き場所のすべてのノードの db_connect_timeout（/api/forward/capabilities の placement。1 台なら null）
     placementRestore: { ok: boolean; lacking: string[]; unreachable: string[] } | null;
   } | null;
@@ -426,6 +430,8 @@ const RuleForm: React.FC<RuleFormProps> = ({ onSubmit, onCancel, initialData, su
   const [cipherSuites, setCipherSuites] = useState<string[]>(tls.options?.cipher_suites ?? []);
   // DTLS の実装（udp の terminate。rproxy-api v0.5.0 の tls.dtls_engine）。'' は既定（書かない）
   const [dtlsEngine, setDtlsEngine] = useState<string>(tls.dtls_engine ?? '');
+  // 転送先への DTLS の実装（udp の terminate で再暗号化するとき。rproxy-api v0.5.2 の tls.upstream.dtls_engine）。'' は既定（書かない）
+  const [dtlsUpstreamEngine, setDtlsUpstreamEngine] = useState<string>(tls.upstream?.dtls_engine ?? '');
   // 1 行に 1 件
   const [allowFromText, setAllowFromText] = useState((initialData?.allowFrom ?? []).join('\n'));
   const [starttls, setStarttls] = useState<StartTls | ''>(initialData?.starttls ?? '');
@@ -497,6 +503,7 @@ const RuleForm: React.FC<RuleFormProps> = ({ onSubmit, onCancel, initialData, su
             httpStreamLimits: data.features.http_stream_limits === true,
             connectTimeout: data.features.connect_timeout === true,
             dtlsEngine: dtlsEngineCaps(data.features),
+            dtlsUpstreamEngine: dtlsUpstreamEngineCaps(data.features),
             placementRestore: typeof data.placement === 'object' && data.placement !== null ? {
               ok: data.placement.db_connect_timeout === true,
               lacking: Array.isArray(data.placement.lacking) ? data.placement.lacking : [],
@@ -668,6 +675,10 @@ const RuleForm: React.FC<RuleFormProps> = ({ onSubmit, onCancel, initialData, su
   // 編集中のルールに値があれば読み取り専用で残して送る）
   const dtlsEngineInfo = caps.features?.dtlsEngine ?? null;
   const dtlsEngineShown = dtlsEngineApplies(protocol, tlsMode);
+  // 転送先への DTLS の実装は udp の terminate で再暗号化するとき、rproxy が features.dtls_upstream_engines を返すときだけ選べる
+  // （v0.5.1 以前の rproxy には書かない。編集中のルールに値があれば読み取り専用で残して送る）
+  const dtlsUpstreamEngineInfo = caps.features?.dtlsUpstreamEngine ?? null;
+  const dtlsUpstreamEngineShown = dtlsUpstreamEngineApplies(protocol, tlsMode, upstreamTls);
   // サーバ名ごとの複数の宛先（rproxy の #234）は features.tls_route_targets のときだけ編集できる（使っていれば読み取り専用で残す）
   const routeTargetsEditable = caps.features?.tlsRouteTargets === true;
   // 宛先ごとの上限（rproxy-api #341）は features.target_max_connections のときだけ編集できる（使っていれば読み取り専用で残す）
@@ -797,7 +808,13 @@ const RuleForm: React.FC<RuleFormProps> = ({ onSubmit, onCancel, initialData, su
       }
       // L7 のルールは tls を付けずに欄の値だけ（#187）。L4 は「再暗号化する」のときだけ
       const upstream = ruleUpstreamSpec(l7, upstreamTls, upstreamForm);
-      if (upstream !== undefined) spec.upstream = upstream;
+      if (upstream !== undefined) {
+        const upstreamEngine = dtlsUpstreamEngineValue(dtlsUpstreamEngine, {
+          protocol: protocol, tlsMode: tlsMode, upstreamTls: upstreamTls, editable: dtlsUpstreamEngineInfo !== null, initial: tls.upstream?.dtls_engine,
+        });
+        if (upstreamEngine !== undefined) upstream.dtls_engine = upstreamEngine;
+        spec.upstream = upstream;
+      }
     }
     return spec;
   };
@@ -1739,6 +1756,30 @@ const RuleForm: React.FC<RuleFormProps> = ({ onSubmit, onCancel, initialData, su
               </label>
               {upstreamTls && (
                 <UpstreamFields idPrefix="rule-upstream" value={upstreamForm} onChange={(patch) => setUpstreamForm({ ...upstreamForm, ...patch })} filesLocked={restricted} />
+              )}
+              {dtlsUpstreamEngineShown && dtlsUpstreamEngineInfo !== null && (
+                <div className="mt-2 border-l-2 border-gray-300 pl-3" data-testid="dtls-upstream-engine">
+                  <label htmlFor="rule-upstream-dtls-engine" className="block text-xs font-medium text-gray-800">転送先への DTLS の実装</label>
+                  <select id="rule-upstream-dtls-engine" className={inputClass} value={dtlsUpstreamEngine} onChange={(e) => setDtlsUpstreamEngine(e.target.value)}
+                    aria-describedby="rule-upstream-dtls-engine-help">
+                    {dtlsEngineChoices(dtlsUpstreamEngineInfo, dtlsUpstreamEngine).map((e) => (
+                      <option key={e} value={e}>
+                        {e === '' ? (dtlsUpstreamEngineInfo.defaultEngine !== null ? `既定（${dtlsUpstreamEngineInfo.defaultEngine}）` : '既定（rproxy の既定）') : e}
+                      </option>
+                    ))}
+                  </select>
+                  <p id="rule-upstream-dtls-engine-help" className={helpClass}>
+                    rproxy が転送先への DTLS のクライアントになるときの実装です。dtls13 は DTLS 1.3 と 1.2 を両方出し（転送先が 1.3 を話せば 1.3）、webrtc は webrtc-rs の DTLS 1.2 です。上の「DTLS の実装」（終端の実装）とは別の項目です。既定のままなら書かず、rproxy の既定に従います。
+                  </p>
+                  <p className={helpClass} data-testid="dtls-upstream-engine-group-note">
+                    グループで rproxy-api の版が混ざっているときは、書かなかったルールの既定がノードの版で違うことがあります。v0.5.1 以前のノードはこの項目を知らないので、そのノードがあるグループで実装を選ぶと、そのノードが断り、保存は取り消されます。
+                  </p>
+                </div>
+              )}
+              {dtlsUpstreamEngineShown && dtlsUpstreamEngineInfo === null && tls.upstream?.dtls_engine !== undefined && (
+                <p className={`${helpClass} mt-2`} data-testid="dtls-upstream-engine-preserved">
+                  {`転送先への DTLS の実装（${tls.upstream.dtls_engine}）は、この rproxy が選べると言わない（features.dtls_upstream_engines がない）ため、このフォームでは編集できません（そのまま保たれます）。`}
+                </p>
               )}
               {routes.some((r) => r.upstream !== null) && (
                 <p className={helpClass}>サーバ名ごとの転送先に「転送先への TLS」を指定した名前では、ここの設定の代わりにそれを使います。</p>

@@ -176,6 +176,9 @@ export interface CapabilityFeatures {
   // v0.5.0：udp の terminate の tls.dtls_engine に書ける実装（["webrtc", "dtls13"]）と、省いたときの実装（"dtls13"）
   dtls_engines?: string[];
   dtls_engine_default?: string;
+  // v0.5.2：udp の terminate の tls.upstream.dtls_engine（転送先への DTLS の実装）に書ける実装と、省いたときの実装
+  dtls_upstream_engines?: string[];
+  dtls_upstream_engine_default?: string;
 }
 
 export interface Capabilities {

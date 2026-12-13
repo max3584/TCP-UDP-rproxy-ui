@@ -114,6 +114,10 @@ export interface TlsUpstream {
   // cert_file の中間 CA（cert_file があるときだけ）
   chain_file?: string;
   key_file?: string;
+  // 転送先への DTLS の実装（rproxy-api v0.5.2、features.dtls_upstream_engines）。udp の terminate で tls: true のルールの
+  // tls.upstream だけ（tls.routes[].upstream は tcp なので書けない）。省けば rproxy の既定（features.dtls_upstream_engine_default）。
+  // 選んだときだけ付ける（v0.5.1 以前の rproxy は知らない項目として断る）
+  dtls_engine?: DtlsEngine;
 }
 
 // 既定値の項目は省く（components/tls.ts の normalizeTls がこの形に揃える）
