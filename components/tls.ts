@@ -310,11 +310,11 @@ export function normalizeTls(input: unknown): TlsSpec {
 }
 
 // 転送先への TLS（ルールの tls.upstream と tls.routes[].upstream で同じ形。rproxy の Upstream）。
-// 既定値（false・空欄）の項目は省く。キーの順番は rproxy の応答（tls, server_name, ca_file, insecure_skip_verify, cert_file, chain_file, key_file）に揃える
+// 既定値（false・空欄）の項目は省く。キーの順番は rproxy の応答（tls, server_name, ca_file, insecure_skip_verify, cert_file, chain_file, key_file, dtls_engine）に揃える
 export function normalizeUpstream(value: unknown, where: string): TlsUpstream {
   if (!isObject(value)) throw invalid('転送先の TLS の設定の形式が不正です。');
   const u = value;
-  checkKeys(u, ['tls', 'server_name', 'ca_file', 'insecure_skip_verify', 'cert_file', 'chain_file', 'key_file'], where);
+  checkKeys(u, ['tls', 'server_name', 'ca_file', 'insecure_skip_verify', 'cert_file', 'chain_file', 'key_file', 'dtls_engine'], where);
   const upstream: TlsUpstream = {};
   if (optionalBool(u.tls, 'upstream.tls')) upstream.tls = true;
   const serverName = optionalString(u.server_name, '転送先のサーバ名');
@@ -328,6 +328,14 @@ export function normalizeUpstream(value: unknown, where: string): TlsUpstream {
   if (chain !== undefined) upstream.chain_file = chain;
   const key = optionalString(u.key_file, '転送先へのクライアント証明書の秘密鍵');
   if (key !== undefined) upstream.key_file = key;
+  // 転送先への DTLS の実装（rproxy-api v0.5.2）。書いたときだけ残す（省略は rproxy の既定。どのルールで書けるかは checkTls）
+  const engine = optionalString(u.dtls_engine, '転送先への DTLS の実装（upstream.dtls_engine）');
+  if (engine !== undefined) {
+    if (!DTLS_ENGINES.includes(engine as DtlsEngine)) {
+      throw new TlsError(`転送先への DTLS の実装（upstream.dtls_engine）は ${DTLS_ENGINES.join(' / ')} から選んでください: ${engine}`, 'tls_config');
+    }
+    upstream.dtls_engine = engine as DtlsEngine;
+  }
   return upstream;
 }
 
@@ -383,6 +391,10 @@ export function checkTls(protocol: Protocol, tls: TlsSpec, starttls: StartTls | 
   // DTLS の実装は udp の terminate だけ（rproxy の validate と同じ。tls_config）
   if (tls.dtls_engine !== undefined && (protocol !== 'udp' || tls.mode !== 'terminate')) {
     throw new TlsError('DTLS の実装（dtls_engine）は、UDP の終端（terminate。DTLS）のルールでだけ指定できます。', 'tls_config');
+  }
+  // 転送先への DTLS の実装は udp の terminate で upstream.tls: true のときだけ（rproxy の validate と同じ。tls_config）
+  if (tls.upstream?.dtls_engine !== undefined && (protocol !== 'udp' || tls.mode !== 'terminate' || tls.upstream.tls !== true)) {
+    throw new TlsError('転送先への DTLS の実装（upstream.dtls_engine）は、UDP の終端（terminate）で転送先へ DTLS で再暗号化する（upstream.tls）ルールでだけ指定できます。', 'tls_config');
   }
   // ACME の証明書は tcp の terminate だけ（rproxy も udp は tls_config で断る）
   if (protocol === 'udp' && certificates.some((c) => c.acme !== undefined)) {
@@ -455,6 +467,10 @@ export function checkTls(protocol: Protocol, tls: TlsSpec, starttls: StartTls | 
       }
       if (route.upstream.chain_file !== undefined && route.upstream.cert_file === undefined) {
         throw new TlsError(`${names.join(', ')}: 転送先へのクライアント証明書の中間 CA は、クライアント証明書と一緒に指定してください。`, 'tls_config');
+      }
+      // route は tcp なので DTLS の実装は書けない（rproxy も tls_config）
+      if (route.upstream.dtls_engine !== undefined) {
+        throw new TlsError(`${names.join(', ')}: 転送先への DTLS の実装（upstream.dtls_engine）は UDP のルールの項目です（サーバ名ごとの転送先には指定できません）。`, 'tls_config');
       }
     }
   }

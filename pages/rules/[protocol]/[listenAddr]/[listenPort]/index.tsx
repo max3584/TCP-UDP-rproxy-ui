@@ -423,6 +423,12 @@ export const TlsSection: React.FC<{ rule: ForwardRules }> = ({ rule }) => {
             ) : (
               <p className="text-sm text-gray-700">再暗号化しない（転送先へは平文）</p>
             )}
+            {rule.protocol === 'udp' && tls.upstream?.tls && (
+              // 転送先への DTLS の実装（rproxy-api v0.5.2 の tls.upstream.dtls_engine）。書いていなければ rproxy の既定
+              <div data-testid="dtls-upstream-engine-detail">
+                <Fields items={[['転送先への DTLS の実装', tls.upstream.dtls_engine ?? '既定（rproxy の既定）']]} />
+              </div>
+            )}
           </div>
           )}
         </div>

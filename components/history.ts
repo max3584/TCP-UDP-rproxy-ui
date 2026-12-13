@@ -75,6 +75,14 @@ function destination(rule: ForwardRule): string {
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
+// tls から DTLS の実装（tls.dtls_engine と tls.upstream.dtls_engine。別の文にする）を除いたもの
+function tlsRest(tls: ForwardRule['tls']): unknown {
+  const { dtls_engine: _engine, upstream, ...rest } = tls;
+  if (upstream === undefined) return rest;
+  const { dtls_engine: _upstreamEngine, ...upstreamRest } = upstream;
+  return { ...rest, upstream: upstreamRest };
+}
+
 const NONE = '（なし）';
 // 「有効」は機能のオン・オフ・ルールの状態の意味で訳す（証明書の「有効」とは訳が違う）
 const onOff = (on: boolean) => (on ? tc('有効', 'on-off') : translate('無効'));
@@ -107,9 +115,11 @@ export function ruleChanges(prevRule: ForwardRule | null, nextRule: ForwardRule 
       // DTLS の実装（rproxy-api v0.5.0 の tls.dtls_engine。省略は rproxy の既定）は別の文にする
       const engine = (v: string | undefined) => v ?? translate('既定');
       if (prev.tls.dtls_engine !== next.tls.dtls_engine) change('DTLS の実装', engine(prev.tls.dtls_engine), engine(next.tls.dtls_engine));
-      const { dtls_engine: _a, ...prevRest } = prev.tls;
-      const { dtls_engine: _b, ...nextRest } = next.tls;
-      if (!same(prevRest, nextRest)) note('TLS の設定を変更');
+      // 転送先への DTLS の実装（rproxy-api v0.5.2 の tls.upstream.dtls_engine）も別の文にする（再暗号化をやめた・始めたときはほかの変更として出す）
+      const prevUp = prev.tls.upstream?.dtls_engine;
+      const nextUp = next.tls.upstream?.dtls_engine;
+      if (prevUp !== nextUp) change('転送先への DTLS の実装', engine(prevUp), engine(nextUp));
+      if (!same(tlsRest(prev.tls), tlsRest(next.tls))) note('TLS の設定を変更');
     }
   }
   scalar('STARTTLS', prev.starttls, next.starttls);

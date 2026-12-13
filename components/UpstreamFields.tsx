@@ -79,6 +79,7 @@ export function upstreamSummary(u: TlsUpstream): string {
   if (u.cert_file) parts.push(`cert_file: ${u.cert_file}`);
   if (u.chain_file) parts.push(`chain_file: ${u.chain_file}`);
   if (u.key_file) parts.push(`key_file: ${u.key_file}`);
+  if (u.dtls_engine) parts.push(`dtls_engine: ${u.dtls_engine}`);
   return parts.join(', ');
 }
 
