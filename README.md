@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/max3584/TCP-UDP-rproxy-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/max3584/TCP-UDP-rproxy-ui/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/max3584/TCP-UDP-rproxy-ui)](https://github.com/max3584/TCP-UDP-rproxy-ui/releases/latest)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/max3584/TCP-UDP-rproxy-ui/badge)](https://scorecard.dev/viewer/?uri=github.com/max3584/TCP-UDP-rproxy-ui)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D22.23.4-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen?logo=renovatebot)](https://github.com/max3584/TCP-UDP-rproxy-ui/issues?q=is%3Aissue+is%3Aopen+%22Dependency+Dashboard%22)
@@ -223,6 +224,10 @@ Keycloak のロール（トークンでは `role`）で、だれが何をでき�
 - 履歴（`forward_rules_log`）の `auth_id` は操作した利用者（管理者がほかの人のルールを変えたら管理者）。
 
 ## セキュリティ
+
+### 脆弱性の報告
+
+脆弱性は公開の issue ではなく、GitHub の非公開の脆弱性報告で知らせてください（[SECURITY.md](SECURITY.md)）。CodeQL の静的解析（`.github/workflows/codeql.yml`）を pull request ごとと毎週、OpenSSF Scorecard（`.github/workflows/scorecard.yml`）を毎週回す。
 
 ### レスポンスのヘッダ
 

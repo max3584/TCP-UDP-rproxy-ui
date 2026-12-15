@@ -1,0 +1,40 @@
+name: CodeQL
+
+# CodeQL（github/codeql-action、MIT）での静的解析：JavaScript・TypeScript のコードとワークフローそのもの
+# （OpenSSF Scorecard の「SAST」）。結果は code scanning に送る。ビルドせずに解析する
+# （build-mode: none）。アクションはコミットの SHA で固定し、版をコメントに書く。
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # 水曜
+    - cron: "29 4 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # 結果を code scanning に送る
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: /language:${{ matrix.language }}
