@@ -22,7 +22,9 @@ jobs:
     container: node:26-alpine
     steps:
       - run: apk add --no-cache git shellcheck
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm run lint
@@ -37,10 +39,12 @@ jobs:
     name: container image (build, run read-only)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: build
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           platforms: linux/amd64
@@ -95,7 +99,9 @@ jobs:
     container: alpine:3.25
     steps:
       - run: apk add --no-cache git curl tar helm jq
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: kubeconform
         run: curl -sfL https://github.com/yannh/kubeconform/releases/download/v0.7.0/kubeconform-linux-amd64.tar.gz | tar xz -C /usr/local/bin kubeconform
       - name: chart version = package.json version
@@ -130,7 +136,9 @@ jobs:
     env:
       NODE_MAJOR: 24
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: debian:trixie-slim with systemd and nodejs ${{ env.NODE_MAJOR }} from NodeSource
         run: |
           docker run --name deb-prep -e NODE_MAJOR -v "$PWD/scripts/install-nodejs.sh:/install-nodejs.sh:ro" debian:trixie-slim sh -ec '
@@ -168,7 +176,9 @@ jobs:
       # build-base・rustup は rproxy-api のビルド、chromium は Playwright（Alpine の musl 向けのブラウザは Playwright が配らない）、openssl は TLS を終端するテストの自己署名の証明書、
       # pebble は ACME の試験用の CA（tests/ui/acme.spec.ts。scripts/ci-pebble.sh）
       - run: apk add --no-cache git bash curl build-base rustup mariadb mariadb-client chromium openssl pebble
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # rproxy-api と同じ名前のブランチがあればそれを、なければ既定ブランチを使う
       - name: pick rproxy-api ref
@@ -180,8 +190,9 @@ jobs:
           else
             echo "ref=master" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           repository: max3584/rproxy-api
           ref: ${{ steps.rproxy.outputs.ref }}
           path: rproxy-api
@@ -189,7 +200,7 @@ jobs:
         run: |
           rustup-init -y --profile minimal --default-toolchain stable --no-modify-path
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: rproxy-api
       - name: build rproxy-api (${{ steps.rproxy.outputs.ref }})
@@ -307,7 +318,7 @@ jobs:
         run: PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="$(command -v chromium-browser || command -v chromium)" npx playwright test
       - name: Playwright report
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: playwright-report
           path: |
@@ -342,7 +353,9 @@ jobs:
       E2E_DIR: /tmp/rproxy-e2e
     steps:
       - run: apk add --no-cache git bash curl build-base rustup mariadb mariadb-client docker-cli
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: pick rproxy-api ref
         id: rproxy
@@ -353,8 +366,9 @@ jobs:
           else
             echo "ref=master" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           repository: max3584/rproxy-api
           ref: ${{ steps.rproxy.outputs.ref }}
           path: rproxy-api
@@ -362,7 +376,7 @@ jobs:
         run: |
           rustup-init -y --profile minimal --default-toolchain stable --no-modify-path
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: rproxy-api
       - name: build rproxy-api (${{ steps.rproxy.outputs.ref }})

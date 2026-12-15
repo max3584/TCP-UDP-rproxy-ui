@@ -7,13 +7,16 @@ on:
     types: [opened, reopened]
 
 permissions:
-  issues: write
-  pull-requests: write
+  contents: read
 
 jobs:
   assign:
     if: github.event.pull_request.milestone == null && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    permissions:
+      # PR にマイルストーンを付ける（issues の API）
+      issues: write
+      pull-requests: write
     container: alpine:3
     steps:
       - run: apk add --no-cache github-cli

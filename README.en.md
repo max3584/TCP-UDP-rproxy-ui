@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/max3584/TCP-UDP-rproxy-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/max3584/TCP-UDP-rproxy-ui/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/max3584/TCP-UDP-rproxy-ui)](https://github.com/max3584/TCP-UDP-rproxy-ui/releases/latest)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/max3584/TCP-UDP-rproxy-ui/badge)](https://scorecard.dev/viewer/?uri=github.com/max3584/TCP-UDP-rproxy-ui)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D22.23.4-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen?logo=renovatebot)](https://github.com/max3584/TCP-UDP-rproxy-ui/issues?q=is%3Aissue+is%3Aopen+%22Dependency+Dashboard%22)
@@ -223,6 +224,10 @@ For the rules of `rproxy-user` (people without `rproxy-admin`), the API routes c
 - The `auth_id` in the history (`forward_rules_log`) is the user who performed the operation (the administrator, if an administrator changed someone else's rule).
 
 ## Security
+
+### Reporting a vulnerability
+
+Please report vulnerabilities privately through GitHub's private vulnerability reporting, not in a public issue ([SECURITY.md](SECURITY.md)). CodeQL static analysis (`.github/workflows/codeql.yml`) runs on every pull request and weekly, and OpenSSF Scorecard (`.github/workflows/scorecard.yml`) weekly.
 
 ### Response headers
 
