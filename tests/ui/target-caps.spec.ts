@@ -152,7 +152,7 @@ test.describe('per-target max_connections', () => {
 
       // 2 本で両方の宛先がいっぱいになる
       for (let n = 0; n < 2; n += 1) {
-        const s = tls.connect({ host: '127.0.0.1', port: SNI_PORT, servername: 'cap.e2e.test', rejectUnauthorized: false });
+        const s = tls.connect({ host: '127.0.0.1', port: SNI_PORT, servername: 'cap.e2e.test', rejectUnauthorized: true });
         s.on('error', () => undefined);
         sockets.push(s);
         await expect.poll(() => got[0] + got[1]).toBe(n + 1);
