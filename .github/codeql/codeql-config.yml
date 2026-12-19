@@ -1,0 +1,7 @@
+# CodeQL の設定（.github/workflows/codeql.yml）。
+# 試験のコード（tests/。vitest・Playwright の E2E と、その中で動かす試験用のサーバ）は解析しない：
+# 127.0.0.1 の自己署名の証明書の rproxy に TLS でつなぐため証明書を確かめず（js/disabling-certificate-validation）、
+# 転送先の役の HTTP サーバは受けたパスをそのまま返す（js/reflected-xss）。どちらも試験のためにわざとそうしている。
+# 出来上がるもの（.deb・イメージ）に入るコード（pages・components・i18n・db・scripts など）はすべて解析する。
+paths-ignore:
+  - tests
