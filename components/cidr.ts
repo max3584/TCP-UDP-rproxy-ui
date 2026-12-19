@@ -7,6 +7,8 @@
 // - 最大 64 件
 // 正規化した形（rproxy の応答と同じ）で保存する。
 
+import { trimEndChar, trimStartChar } from './trim';
+
 export const MAX_ALLOW_FROM = 64;
 
 export type CidrResult = { ok: true; value: string } | { ok: false; error: string };
@@ -119,7 +121,8 @@ export function parseCidr(input: string): CidrResult {
   const s = input.trim();
   const bad: CidrResult = { ok: false, error: `CIDR か IP アドレスの形式ではありません: ${s === '' ? '（空）' : s}` };
   const slash = s.indexOf('/');
-  const addrPart = (slash >= 0 ? s.slice(0, slash) : s).trim().replace(/^\[+/, '').replace(/\]+$/, '');
+  const addrText = (slash >= 0 ? s.slice(0, slash) : s).trim();
+  const addrPart = trimEndChar(trimStartChar(addrText, '['), ']');
   const prefixPart = slash >= 0 ? s.slice(slash + 1) : null;
   let prefix: number | null = null;
   if (prefixPart !== null) {

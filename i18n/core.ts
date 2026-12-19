@@ -59,9 +59,36 @@ export function normalize(s: string): string {
 }
 
 interface Template {
-  re: RegExp;
+  // {番号} の間の固定の文字（値が n 個なら n + 1 個。先頭・末尾は空のこともある）
+  literals: string[];
+  // 捕まえた順の {番号}
+  order: number[];
   en: string;
   literal: number;
+}
+
+// 値を差し込んだ文言を型と照らし合わせて、差し込まれた値を前から順に返す（合わなければ null）。
+// 正規表現 ^L0([\s\S]+?)L1([\s\S]+?)…Ln$ と同じ結果を、後戻りなしで返す。値が n 個の正規表現は、
+// 固定の文字をくり返した入力で長さの n + 1 乗の時間がかかっていた（値が 4 個の文言で 1,000 文字ほどで数十秒）。
+// 同じになる理由：「位置 p から後ろが残りの型に合うか」は、残りが 1 文字以上の値で始まるので、p が前ほど合いやすい
+// （前に増えた分は最初の値が引き受ける）。最短を取る +? は、次の固定の文字が 1 文字目より後ろで最初に現れる所で値を切るのと
+// 同じになり、そこで合わなければ、より後ろで切っても合わない
+export function matchTemplate(literals: string[], s: string): string[] | null {
+  const head = literals[0];
+  const tail = literals[literals.length - 1];
+  if (!s.startsWith(head)) return null;
+  const values: string[] = [];
+  let pos = head.length;
+  for (let i = 1; i < literals.length - 1; i += 1) {
+    const at = s.indexOf(literals[i], pos + 1);
+    if (at < 0) return null;
+    values.push(s.slice(pos, at));
+    pos = at + literals[i].length;
+  }
+  const end = s.length - tail.length;
+  if (end < pos + 1 || !s.endsWith(tail)) return null;
+  values.push(s.slice(pos, end));
+  return values;
 }
 
 const exact = new Map<string, string>();
@@ -70,20 +97,11 @@ for (const [key, value] of Object.entries(en)) {
   const k = normalize(key);
   if (/\{\d+\}/.test(k)) {
     const parts = k.split(/(\{\d+\})/);
-    const order: number[] = [];
-    const src = parts
-      .map((p) => {
-        const m = /^\{(\d+)\}$/.exec(p);
-        if (m) {
-          order.push(Number(m[1]));
-          return '([\\s\\S]+?)';
-        }
-        return p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      })
-      .join('');
+    // split の結果は固定の文字と {番号} が交互（偶数番目が固定の文字）
+    const literals = parts.filter((_, i) => i % 2 === 0);
     // 差し込む値の順番は、日本語と英語で違ってよい（{1} が先に来るなど）。捕まえた順を {番号} に戻す
-    const re = new RegExp(`^${src}$`);
-    templates.push({ re: Object.assign(re, { order }), en: value, literal: k.replace(/\{\d+\}/g, '').length });
+    const order = parts.filter((_, i) => i % 2 === 1).map((p) => Number(p.slice(1, -1)));
+    templates.push({ literals, order, en: value, literal: k.replace(/\{\d+\}/g, '').length });
   } else {
     exact.set(k, value);
   }
@@ -98,12 +116,11 @@ function translateCore(s: string, depth: number): string | undefined {
   if (hit !== undefined) return hit;
   if (depth > 3) return undefined;
   for (const t of templates) {
-    const m = t.re.exec(s);
+    const m = matchTemplate(t.literals, s);
     if (!m) continue;
-    const order = (t.re as RegExp & { order: number[] }).order;
     const values: Record<number, string> = {};
-    order.forEach((n, i) => {
-      const v = m[i + 1];
+    t.order.forEach((n, i) => {
+      const v = m[i];
       // 差し込まれた値が、それ自体訳せる文言（状態の名前など）なら訳す
       values[n] = JA.test(v) ? translateCore(normalize(v), depth + 1) ?? v : v;
     });
@@ -112,14 +129,23 @@ function translateCore(s: string, depth: number): string | undefined {
   return undefined;
 }
 
+// 前の空白・中身・後ろの空白に分ける。/^(\s*)([\s\S]*?)(\s*)$/ と同じ結果（すべて空白なら前の空白だけ）。
+// その正規表現は中ほどの空白の長い並びで長さの 2 乗の時間がかかる（CodeQL の js/polynomial-redos）ので、
+// trimStart・trimEnd（除く文字は \s と同じ WhiteSpace と LineTerminator）で分ける
+export function splitOuterSpace(s: string): [string, string, string] {
+  const rest = s.trimStart();
+  const body = rest.trimEnd();
+  return [s.slice(0, s.length - rest.length), body, rest.slice(body.length)];
+}
+
 // 文字列を言語に合わせて訳す（日本語・訳のないものはそのまま）。前後の空白は保つ
 export function translate(s: string, locale: Locale = getLocale()): string {
   if (locale === 'ja' || !JA.test(s)) return s;
   const cached = cache.get(s);
   if (cached !== undefined) return cached;
-  const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(s)!;
-  const core = translateCore(normalize(m[2]), 0);
-  const out = core === undefined ? s : `${m[1]}${core}${m[3]}`;
+  const [lead, body, trail] = splitOuterSpace(s);
+  const core = translateCore(normalize(body), 0);
+  const out = core === undefined ? s : `${lead}${core}${trail}`;
   if (cache.size > 5000) cache.clear();
   cache.set(s, out);
   return out;

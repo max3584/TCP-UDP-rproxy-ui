@@ -5,6 +5,7 @@
 import type { ForwardRules, TlsCertificate } from './lib';
 import { formatIsoTime } from './dashboard';
 import { joinSentences, translate } from '@/i18n/core';
+import { trimEndChar } from './trim';
 
 export type AcmeChallenge = 'http-01' | 'tls-alpn-01' | 'dns-01';
 export const ACME_CHALLENGES: AcmeChallenge[] = ['http-01', 'tls-alpn-01', 'dns-01'];
@@ -123,7 +124,7 @@ export function acmeInfoFromRproxy(raw: unknown): AcmeInfo {
 
 // CA が見る形：小文字、末尾の . なし
 export function normalizeAcmeName(name: string): string {
-  return name.trim().replace(/\.+$/, '').toLowerCase();
+  return trimEndChar(name.trim(), '.').toLowerCase();
 }
 
 const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;

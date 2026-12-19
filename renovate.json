@@ -43,6 +43,13 @@
       "automerge": false
     },
     {
+      "description": "Dockerfile のベースのイメージはタグと digest で固定し、digest も上げる（OpenSSF Scorecard の Pinned-Dependencies）",
+      "matchManagers": [
+        "dockerfile"
+      ],
+      "pinDigests": true
+    },
+    {
       "description": "GitHub Actions のアクションとイメージは別の PR にまとめる",
       "matchManagers": [
         "github-actions"

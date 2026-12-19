@@ -1,11 +1,11 @@
 # syntax=docker/dockerfile:1
 # rproxy-ui のコンテナイメージ（Kubernetes の chart charts/rproxy-ui。docs/KUBERNETES.md）。
-# next build の standalone（.deb と同じもの）と db/（schema.sql・migrations・migrate.mjs・node-view.mjs）を node:24-alpine に入れる。
+# next build の standalone（.deb と同じもの）と db/（schema.sql・migrations・migrate.mjs・node-view.mjs）を node:26-alpine に入れる。
 # ネイティブなモジュールを入れないので、JS はビルドするマシンで 1 回だけ作り、amd64・arm64 の両方のイメージに同じものを入れる。
 # 実行は uid 65532、ルートは読むだけでよい（書くのは /tmp と /app/.next/cache だけ。chart は emptyDir を付ける）。
-ARG NODE_IMAGE=node:26-alpine
-
-FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS build
+# ベースのイメージはタグと digest で固定する（OpenSSF Scorecard の Pinned-Dependencies）。2 つの FROM は同じものにし、
+# Renovate（dockerfile の manager、pinDigests）が digest を一緒に上げる。
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /src
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json package-lock.json ./
@@ -19,7 +19,7 @@ RUN npm run build \
 	fi \
 	&& rm -rf .next/standalone/.next/cache
 
-FROM ${NODE_IMAGE}
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="rproxy-ui" \
 	org.opencontainers.image.description="web UI for rproxy-api" \
