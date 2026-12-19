@@ -2,6 +2,7 @@
 // 組み合わせの規則は rproxy-api の src/tlsconf.rs の validate と同じにしてある（最終的な判定は rproxy）。
 // エラーコードも rproxy に揃える（組み合わせの誤りは tls_config、形の誤りは invalid）。UDP の sni は rproxy v0.3.8 から（DTLS・QUIC のサーバ名で振り分ける）。
 
+import { trimEndChar } from './trim';
 import {
   BALANCES,
   Balance,
@@ -224,7 +225,7 @@ export function normalizeTls(input: unknown): TlsSpec {
       if (hasFiles) throw new TlsError('ACME の証明書には証明書・中間 CA・秘密鍵のファイルを指定できません。', 'tls_config');
       // CA が見る形（小文字、末尾の . なし。rproxy の normalize_name）にして、重なりを除く
       const domains = [...new Set(list(c.domains, 'tls.certificates.domains')
-        .map((d) => requiredString(d, 'ACME の証明書の名前').replace(/\.+$/, '').toLowerCase()))];
+        .map((d) => trimEndChar(requiredString(d, 'ACME の証明書の名前'), '.').toLowerCase()))];
       if (domains.length === 0) throw new TlsError('ACME の証明書には名前（domains）を 1 つ以上指定してください。', 'tls_config');
       if (domains.length > 100) throw invalid('ACME の証明書に入れられる名前は 100 個までです。');
       // キーの順番は rproxy の応答（acme, domains）に揃える
