@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1
+# syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # rproxy-ui のコンテナイメージ（Kubernetes の chart charts/rproxy-ui。docs/KUBERNETES.md）。
 # next build の standalone（.deb と同じもの）と db/（schema.sql・migrations・migrate.mjs・node-view.mjs）を node:26-alpine に入れる。
 # ネイティブなモジュールを入れないので、JS はビルドするマシンで 1 回だけ作り、amd64・arm64 の両方のイメージに同じものを入れる。
