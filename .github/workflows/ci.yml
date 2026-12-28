@@ -112,13 +112,22 @@ jobs:
       - name: lint, template, kubeconform
         run: |
           set -e
+          mkdir -p "$RUNNER_TEMP/kubeconform-cache"
           for f in charts/rproxy-ui/ci/*.yaml; do
             echo "== $f"
             helm lint --strict charts/rproxy-ui -f "$f"
             helm template ui charts/rproxy-ui -f "$f" > "$RUNNER_TEMP/out.yaml"
-            kubeconform -strict -summary -schema-location default \
-              -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
-              "$RUNNER_TEMP/out.yaml"
+            for attempt in 1 2 3; do
+              if kubeconform -strict -summary -cache "$RUNNER_TEMP/kubeconform-cache" \
+                -schema-location default \
+                -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+                "$RUNNER_TEMP/out.yaml"; then
+                break
+              fi
+              test "$attempt" -lt 3
+              echo "kubeconform failed (attempt $attempt), retrying schema download"
+              sleep "$attempt"
+            done
           done
           # values without the required ones are refused
           if helm template ui charts/rproxy-ui >/dev/null 2>&1; then echo "rendered without existingSecret/url"; exit 1; fi
